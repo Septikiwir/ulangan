@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 380" width="510" height="380" role="img"><title>Beka — Membaca buku dengan santai</title><defs>
+<radialGradient id="br-fur" cx=".32" cy=".20" r=".83"><stop stop-color="#FFD29C"/><stop offset=".45" stop-color="#E5A05D"/><stop offset=".8" stop-color="#BF6A3E"/><stop offset="1" stop-color="#97502F"/></radialGradient>
+<linearGradient id="br-arm" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#FAC98B"/><stop offset=".52" stop-color="#D88C4C"/><stop offset="1" stop-color="#AD592F"/></linearGradient>
+<radialGradient id="br-face" cx=".37" cy=".2" r=".87"><stop stop-color="#FFF0D3"/><stop offset=".62" stop-color="#F4C294"/><stop offset="1" stop-color="#D88967"/></radialGradient>
+<radialGradient id="br-nose" cx=".3" cy=".22" r=".9"><stop stop-color="#FFCAAA"/><stop offset=".5" stop-color="#F4A280"/><stop offset="1" stop-color="#C26953"/></radialGradient>
+<radialGradient id="br-belly" cx=".35" cy=".18" r=".92"><stop stop-color="#FFF5DE"/><stop offset=".65" stop-color="#F5D5AA"/><stop offset="1" stop-color="#DDA774"/></radialGradient>
+<radialGradient id="br-cheek"><stop stop-color="#EB8676" stop-opacity=".7"/><stop offset="1" stop-color="#EB8676" stop-opacity="0"/></radialGradient>
+<radialGradient id="br-shadow"><stop stop-color="#432D30" stop-opacity=".28"/><stop offset=".65" stop-color="#432D30" stop-opacity=".13"/><stop offset="1" stop-color="#432D30" stop-opacity="0"/></radialGradient>
+<linearGradient id="br-desk" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#F8EBD7"/><stop offset=".52" stop-color="#EED9BA"/><stop offset="1" stop-color="#D1AB82"/></linearGradient>
+<linearGradient id="br-edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#CFAD82"/><stop offset="1" stop-color="#9D7656"/></linearGradient>
+<linearGradient id="br-lime" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#E1F48C"/><stop offset=".55" stop-color="#C7E36B"/><stop offset="1" stop-color="#8DAA3D"/></linearGradient>
+<linearGradient id="br-green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6D9282"/><stop offset=".55" stop-color="#355C52"/><stop offset="1" stop-color="#24423B"/></linearGradient>
+<linearGradient id="br-pages" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFDF4"/><stop offset="1" stop-color="#EAE0C5"/></linearGradient>
+</defs><style>
+.head{transform-origin:240px 175px;animation:br-head 5.5s ease-in-out infinite}
+.tail{transform-origin:303px 231px;animation:br-tail 5.5s ease-in-out infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:br-blink 5.5s infinite}
+.book-hold{transform-origin:240px 270px;animation:br-book 5.5s ease-in-out infinite}
+.page-turn{transform-origin:241px 258px;animation:br-page 5.5s ease-in-out infinite}
+@keyframes br-head{0%,100%{transform:rotate(-2deg) translateY(2px)}50%{transform:rotate(2deg) translateY(4px)}}
+@keyframes br-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(3.5deg)}}
+@keyframes br-blink{0%,34%,42%,78%,86%,100%{transform:scaleY(1) translateY(2px)}38%,82%{transform:scaleY(.09) translateY(2px)}}
+@keyframes br-book{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(1deg)}}
+@keyframes br-page{0%,100%{transform:scaleX(1)}48%{transform:scaleX(.85)}55%{transform:scaleX(.2)}62%{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.head,.tail,.eye,.book-hold,.page-turn{animation:none!important}}
+</style>
+<ellipse cx="258" cy="356" rx="209" ry="24" fill="url(#br-shadow)"/>
+<g class="tail">
+ <path d="M303 231 C358 263 420 231 426 176 C430 143 410 131 397 148 C385 164 404 177 414 163" stroke="#8F4D31" stroke-width="25" fill="none" stroke-linecap="round"/>
+ <path d="M303 228 C358 260 417 230 422 177 C425 147 410 136 399 149 C392 159 402 170 410 163" stroke="url(#br-arm)" stroke-width="19" fill="none" stroke-linecap="round"/>
+ <path d="M355 243 Q407 228 415 188" stroke="#FFE4AB" stroke-width="3" fill="none" opacity=".37" stroke-linecap="round"/>
+</g>
+<rect x="152" y="168" width="177" height="111" rx="40" fill="url(#br-green)"/>
+<path d="M169 184 Q195 161 226 166 L287 167 Q319 173 326 208 L319 268 L160 272Z" fill="url(#br-fur)"/>
+<path d="M202 187 Q235 173 264 189 Q290 218 280 270 L194 271 Q183 227 202 187Z" fill="url(#br-belly)"/>
+<path d="M199 171 Q235 185 272 171 L265 193 Q239 207 207 193Z" fill="url(#br-lime)"/>
+<path d="M242 192 L258 208 L239 212 L232 199Z" fill="#91B443"/>
+<g class="head">
+<ellipse cx="158" cy="107" rx="22" ry="26" fill="url(#br-fur)" stroke="#B76E46" stroke-width="1.8"/>
+<ellipse cx="158" cy="109" rx="12" ry="17" fill="#C47B5E"/>
+<ellipse cx="160" cy="106" rx="8" ry="12" fill="#F4B18A"/>
+<ellipse cx="324" cy="103" rx="21" ry="26" fill="url(#br-fur)" stroke="#B76E46" stroke-width="1.8"/>
+<ellipse cx="326" cy="105" rx="12" ry="17" fill="#BC7659"/>
+<ellipse cx="324" cy="102" rx="8" ry="12" fill="#F4B18A"/>
+<path d="M156 76 Q166 41 207 29 Q221 23 232 25 Q229 13 239 7 Q241 20 251 24 Q264 12 275 17 Q271 25 278 31 Q317 44 328 80 Q339 114 328 145 Q316 175 280 190 Q241 204 197 190 Q165 178 153 150 Q141 115 156 76Z" fill="url(#br-fur)" stroke="#B7794A" stroke-width="1.5"/>
+<path d="M170 77 Q185 43 220 36 Q247 27 269 39" fill="none" stroke="#FFE2B2" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<path d="M173 93 Q177 64 201 66 Q222 63 241 83 Q259 64 283 65 Q306 67 310 92 Q322 117 309 147 Q300 175 265 184 Q241 192 215 185 Q178 177 169 150 Q158 119 173 93Z" fill="url(#br-face)" stroke="#C88A63" stroke-width="1.3"/>
+<path d="M185 103 Q200 94 214 101 M268 101 Q282 94 296 102" stroke="#A26748" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g class="eye left"><ellipse cx="201" cy="120" rx="13" ry="15" fill="#59372B"/><ellipse cx="201" cy="124" rx="10.9" ry="10.5" fill="#2F2728"/><circle cx="205" cy="116" r="4.3" fill="#FFF8DE"/><circle cx="197" cy="127" r="1.8" fill="#D5A679"/></g>
+<g class="eye right"><ellipse cx="282" cy="120" rx="13" ry="15" fill="#59372B"/><ellipse cx="282" cy="124" rx="10.9" ry="10.5" fill="#2F2728"/><circle cx="286" cy="116" r="4.3" fill="#FFF8DE"/><circle cx="278" cy="127" r="1.8" fill="#D5A679"/></g>
+<ellipse cx="183" cy="146" rx="24" ry="13" fill="url(#br-cheek)"/><ellipse cx="302" cy="146" rx="24" ry="13" fill="url(#br-cheek)"/>
+<path d="M238 110 Q227 115 226 131 Q220 149 218 158 Q216 177 241 179 Q264 179 265 160 Q263 148 257 130 Q255 115 245 110Z" fill="url(#br-nose)" stroke="#BD765D" stroke-width="1.5"/>
+<path d="M235 118 Q230 130 230 143" stroke="#FFD8BC" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".8"/>
+<path d="M226 165 Q228 168 233 166 M249 166 Q254 168 257 164" fill="none" stroke="#A5594D" stroke-width="2.3" stroke-linecap="round"/>
+<path d="M224 179 Q242 189 259 179" stroke="#8E523C" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M92 260 L390 260 Q405 259 417 269 L451 304 Q462 317 449 326 L61 326 Q47 318 60 304 L81 270 Q85 262 92 260Z" fill="url(#br-edge)" transform="translate(0 14)"/>
+<path d="M92 254 L390 254 Q405 254 417 266 L451 301 Q462 312 449 319 L61 319 Q47 312 60 300 L81 264 Q85 256 92 254Z" fill="url(#br-desk)" stroke="#D5B58B" stroke-width="1.6"/>
+<path d="M75 307 Q74 310 85 312 L430 312" stroke="#FFF3DC" stroke-width="3.5" opacity=".6" fill="none" stroke-linecap="round"/>
+<ellipse cx="240" cy="272" rx="112" ry="13" fill="url(#br-shadow)"/>
+<!-- Open hardcover book held gently by both paws -->
+<g class="book-hold">
+ <path d="M150 245 Q196 232 241 245 Q286 232 332 245 L337 295 Q288 282 241 295 Q194 282 145 295Z" fill="url(#br-green)"/>
+ <path d="M157 240 Q198 228 241 242 L241 289 Q198 275 153 287Z" fill="url(#br-pages)" stroke="#D2C3AB" stroke-width="1.2"/>
+ <path d="M241 242 Q284 228 325 240 L329 287 Q284 275 241 289Z" fill="url(#br-pages)" stroke="#D2C3AB" stroke-width="1.2"/>
+ <path class="page-turn" d="M241 242 Q280 230 318 241 L322 286 Q280 275 241 288Z" fill="#FFFDF7" stroke="#E2D2AD" stroke-width="1"/>
+ <path d="M172 252 L222 249 M171 261 L224 258 M170 270 L216 268 M257 249 L308 252 M258 258 L305 261 M258 267 L298 270" stroke="#C5BDAA" stroke-width="2" stroke-linecap="round"/>
+ <path d="M167 210 Q145 215 142 238 Q139 258 156 269 L172 269 Q175 258 164 251 Q166 228 167 210Z" fill="url(#br-arm)" stroke="#B7794B" stroke-width="1.3"/>
+ <path d="M315 210 Q337 215 340 238 Q343 258 326 269 L310 269 Q307 258 318 251 Q316 228 315 210Z" fill="url(#br-arm)" stroke="#B9774B" stroke-width="1.3"/>
+ <ellipse cx="163" cy="264" rx="14" ry="9" fill="url(#br-face)" stroke="#C98B65" stroke-width="1.2"/>
+ <ellipse cx="319" cy="264" rx="14" ry="9" fill="url(#br-face)" stroke="#C98B65" stroke-width="1.2"/>
+</g>
+</svg>

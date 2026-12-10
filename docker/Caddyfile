@@ -1,0 +1,17 @@
+# Alternative reverse proxy configuration with automatic HTTPS via Caddy
+{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+
+	@sse {
+		path /api/public/events
+	}
+	handle @sse {
+		reverse_proxy app:3000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+}

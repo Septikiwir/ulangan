@@ -1,0 +1,1039 @@
+# MASTER PROMPT — SCHOOL EXAM LINK MANAGEMENT SYSTEM
+
+## 1. Role & Objective
+
+Bertindaklah sebagai Senior Full-Stack Developer, Software Architect, UI/UX Designer, Security Engineer, dan QA Engineer.
+
+Rancang dan bangun aplikasi website pengelolaan link ujian sekolah yang sederhana, modern, aman, ringan, dan dapat digunakan oleh minimal 600 siswa secara bersamaan.
+
+Aplikasi berfungsi sebagai portal terpusat untuk mendistribusikan link ujian berdasarkan kelas, mata pelajaran, tanggal, dan jadwal yang telah ditentukan operator sekolah.
+
+Aplikasi harus benar-benar berfungsi secara end-to-end, bukan hanya berupa mockup, prototype, atau frontend dengan dummy data.
+
+## 2. Project Context
+
+Sekolah memiliki sekitar 600 siswa dari berbagai tingkatan dan rombongan belajar.
+
+Seluruh ujian dikerjakan melalui platform eksternal, seperti Google Forms, Microsoft Forms, Quizizz, Moodle, CBT, atau website ujian lainnya.
+
+Operator sekolah membutuhkan satu dashboard untuk mengelola seluruh link ujian sehingga tidak perlu membagikan link secara manual melalui WhatsApp atau media komunikasi lainnya setiap kali ujian dimulai.
+
+Siswa cukup membuka satu website, memilih kelas, melihat daftar mata pelajaran, dan mengakses ujian yang telah dibuka.
+
+## 3. Scope & System Boundaries
+
+Aplikasi bertanggung jawab atas:
+
+- Manajemen kelas.
+- Manajemen mata pelajaran.
+- Manajemen link ujian.
+- Penjadwalan akses ujian.
+- Kontrol buka dan tutup akses secara manual.
+- Distribusi link berdasarkan kelas.
+- Redirect menuju platform ujian eksternal.
+- Monitoring jumlah akses.
+- Pengumuman sekolah.
+- Riwayat aktivitas operator.
+
+Aplikasi tidak bertanggung jawab atas:
+
+- Pembuatan soal ujian.
+- Pengerjaan soal.
+- Penyimpanan jawaban.
+- Timer pengerjaan ujian eksternal.
+- Penilaian ujian.
+- Koreksi jawaban.
+- Pengawasan aktivitas siswa setelah memasuki website eksternal.
+
+Jangan mengembangkan fitur di luar scope tanpa alasan teknis yang jelas.
+
+## 4. User Roles
+
+### A. Operator Sekolah
+
+Operator memiliki akun dan akses dashboard yang dilindungi autentikasi.
+
+Hak akses operator:
+
+- Login dan logout.
+- Mengelola kelas.
+- Mengelola mata pelajaran.
+- Mengelola tahun ajaran dan semester.
+- Menambah, mengubah, menduplikasi, dan mengarsipkan jadwal ujian.
+- Menentukan link tujuan ujian.
+- Mengatur tanggal dan jam buka maupun tutup ujian.
+- Membuka dan menutup akses secara manual.
+- Membuka beberapa ujian sekaligus.
+- Mengelola pengumuman.
+- Melihat statistik akses.
+- Melihat activity log.
+
+### B. Siswa
+
+Untuk MVP, siswa tidak diwajibkan memiliki akun.
+
+Siswa dapat:
+
+- Membuka portal ujian sekolah.
+- Memilih kelas.
+- Melihat jadwal ujian sesuai kelas.
+- Melihat status akses setiap mata pelajaran.
+- Mengakses mata pelajaran yang telah dibuka.
+- Diarahkan menuju link ujian eksternal.
+- Melihat pengumuman sekolah.
+- Mengubah pilihan kelas.
+
+Pilihan kelas dapat disimpan secara lokal agar siswa tidak perlu memilih ulang setiap membuka website.
+
+Siapkan arsitektur agar autentikasi siswa dapat ditambahkan di kemudian hari apabila dibutuhkan.
+
+## 5. Information Architecture
+
+### Student Portal
+
+1. Halaman utama.
+2. Pemilihan kelas.
+3. Daftar jadwal ujian.
+4. Detail dan status ujian.
+5. Redirect ujian.
+6. Pengumuman sekolah.
+7. Halaman error atau gangguan koneksi.
+
+### Operator Portal
+
+1. Login.
+2. Dashboard.
+3. Manajemen kelas.
+4. Manajemen mata pelajaran.
+5. Manajemen ujian.
+6. Kalender ujian.
+7. Pengumuman.
+8. Statistik akses.
+9. Activity log.
+10. Pengaturan sistem.
+
+## 6. Student Portal Requirements
+
+### 6.1 Landing Page
+
+Halaman utama menampilkan:
+
+- Logo sekolah.
+- Nama sekolah.
+- Judul Portal Ujian Sekolah.
+- Tahun ajaran dan semester aktif.
+- Tanggal dan waktu saat ini.
+- Pengumuman penting.
+- Pemilihan kelas.
+- Tombol untuk melihat jadwal ujian.
+
+Utamakan kemudahan akses. Siswa tidak boleh melewati terlalu banyak halaman sebelum menemukan ujian.
+
+### 6.2 Class Selection
+
+- Mendukung kelas dan rombongan belajar yang dinamis.
+- Tidak menggunakan daftar kelas hardcoded.
+- Kelas dapat dikelompokkan berdasarkan tingkatan.
+- Mendukung pencarian apabila jumlah kelas banyak.
+- Hanya menampilkan kelas aktif.
+- Menyimpan pilihan kelas terakhir pada perangkat siswa.
+
+Contoh struktur:
+
+- Kelas VII: VII A, VII B, VII C.
+- Kelas VIII: VIII A, VIII B, VIII C.
+- Kelas IX: IX A, IX B, IX C.
+
+Struktur tersebut hanya contoh dan harus dapat disesuaikan oleh operator.
+
+### 6.3 Exam List
+
+Setelah memilih kelas, siswa melihat daftar ujian berdasarkan kelas dan tanggal.
+
+Setiap exam card menampilkan:
+
+- Nama mata pelajaran.
+- Tanggal ujian.
+- Jam buka.
+- Jam tutup.
+- Status akses.
+- Informasi tambahan apabila tersedia.
+- Countdown menuju waktu buka atau tutup akses.
+- Tombol Masuk Ujian.
+
+Urutkan daftar ujian berdasarkan:
+
+1. Ujian yang sedang dibuka.
+2. Ujian yang akan berlangsung.
+3. Ujian yang telah ditutup.
+
+Gunakan filter:
+
+- Hari ini.
+- Besok.
+- Semua jadwal.
+
+### 6.4 Exam Status
+
+Setiap ujian memiliki status visual:
+
+- Terjadwal.
+- Dibuka.
+- Ditutup.
+- Ditunda.
+- Dibatalkan, jika diperlukan.
+
+Tombol Masuk Ujian hanya dapat digunakan ketika akses diizinkan oleh server.
+
+Status ujian harus diperbarui secara otomatis tanpa mengharuskan siswa melakukan refresh manual.
+
+### 6.5 Exam Redirect
+
+Ketika siswa menekan tombol Masuk Ujian:
+
+1. Kirim permintaan menuju endpoint redirect internal.
+2. Server memeriksa apakah ujian sudah dipublikasikan.
+3. Server memvalidasi status akses berdasarkan waktu dan manual override.
+4. Jika diizinkan, catat aktivitas akses.
+5. Redirect siswa menuju URL ujian yang telah ditentukan operator.
+6. Jika tidak diizinkan, tampilkan alasan akses ditolak.
+
+URL eksternal tidak boleh disertakan dalam response daftar ujian publik.
+
+Jangan menggunakan tombol yang langsung menyimpan URL ujian eksternal di HTML sebelum ujian dibuka.
+
+Gunakan mekanisme redirect server-side, misalnya endpoint:
+
+/exam/{public-id}/access
+
+Validasi akses harus dilakukan pada setiap permintaan redirect.
+
+Default redirect menggunakan tab yang sama agar tetap kompatibel dengan aplikasi Exam Browser.
+
+## 7. Operator Dashboard Requirements
+
+### 7.1 Dashboard Overview
+
+Tampilkan informasi utama:
+
+- Total kelas aktif.
+- Total mata pelajaran aktif.
+- Total jadwal ujian.
+- Jumlah ujian hari ini.
+- Jumlah ujian sedang dibuka.
+- Jumlah ujian terjadwal.
+- Jumlah ujian ditutup.
+- Total klik akses ujian hari ini.
+- Aktivitas operator terbaru.
+- Jadwal ujian berikutnya.
+
+Apabila siswa tidak login, jangan menyebut jumlah klik sebagai jumlah siswa unik yang telah mengerjakan ujian.
+
+### 7.2 Class Management
+
+Operator dapat:
+
+- Menambahkan kelas.
+- Mengedit nama kelas.
+- Menentukan tingkatan kelas.
+- Menentukan tahun ajaran.
+- Mengatur status aktif atau nonaktif.
+- Mengarsipkan kelas.
+- Melakukan import melalui CSV atau Excel.
+
+Cegah penghapusan langsung kelas yang masih memiliki jadwal ujian aktif.
+
+### 7.3 Subject Management
+
+Operator dapat:
+
+- Menambahkan mata pelajaran.
+- Mengubah nama mata pelajaran.
+- Menentukan kode mata pelajaran.
+- Menentukan ikon opsional.
+- Mengaktifkan atau menonaktifkan mata pelajaran.
+- Mengatur mata pelajaran berdasarkan tingkatan apabila diperlukan.
+
+Seluruh mata pelajaran harus bersifat dinamis.
+
+### 7.4 Exam Management
+
+Form pembuatan ujian mencakup:
+
+**Informasi ujian**
+
+- Nama ujian.
+- Mata pelajaran.
+- Tahun ajaran.
+- Semester.
+- Kelas peserta.
+- Deskripsi atau instruksi tambahan.
+
+**Link ujian**
+
+- URL tujuan.
+- Nama platform tujuan, opsional.
+- Tombol untuk memeriksa format link.
+- Tombol preview atau membuka link tujuan sebagai operator.
+
+**Jadwal**
+
+- Tanggal ujian.
+- Jam buka akses.
+- Jam tutup akses.
+- Zona waktu.
+- Pilihan mode akses.
+
+**Publikasi**
+
+- Simpan draft.
+- Publikasikan.
+- Arsipkan.
+
+Satu jadwal ujian dapat berlaku untuk satu atau beberapa kelas sekaligus.
+
+Operator juga dapat membuat URL berbeda untuk mata pelajaran yang sama apabila setiap kelas memiliki paket ujian berbeda.
+
+### 7.5 Exam Management Table
+
+Tampilkan kolom:
+
+- Nama ujian.
+- Mata pelajaran.
+- Kelas.
+- Tanggal.
+- Jam buka dan tutup.
+- Status publikasi.
+- Status akses saat ini.
+- Mode akses.
+- Jumlah klik.
+- Actions.
+
+Actions:
+
+- Edit.
+- Preview link.
+- Duplikat.
+- Buka manual.
+- Tutup manual.
+- Kembali ke mode otomatis.
+- Jadwalkan ulang.
+- Arsipkan.
+
+Sediakan pencarian, filter, pagination, dan bulk actions.
+
+## 8. Core Scheduling Logic
+
+Scheduling merupakan fitur inti aplikasi.
+
+Gunakan tiga mode akses:
+
+### AUTO
+
+Akses mengikuti jadwal yang telah ditentukan.
+
+- Sebelum jam buka: terjadwal.
+- Antara jam buka dan jam tutup: dibuka.
+- Setelah jam tutup: ditutup.
+
+### FORCE_OPEN
+
+Operator membuka ujian secara manual meskipun belum memasuki jadwal atau jadwal telah berakhir.
+
+Akses tetap terbuka sampai operator mengubah mode akses atau batas kedaluwarsa override tercapai.
+
+### FORCE_CLOSE
+
+Operator menutup ujian secara manual meskipun masih berada dalam jadwal yang seharusnya aktif.
+
+Override manual memiliki prioritas lebih tinggi daripada jadwal otomatis.
+
+### Priority Rules
+
+Terapkan prioritas berikut:
+
+1. Ujian yang masih draft, dibatalkan, atau diarsipkan tidak dapat diakses.
+2. FORCE_CLOSE menutup akses.
+3. FORCE_OPEN membuka akses.
+4. AUTO mengikuti jadwal.
+
+Operator dapat mengembalikan mode manual ke AUTO kapan saja.
+
+Setiap manual override harus dicatat pada audit log, termasuk operator, waktu, tindakan, dan alasan apabila diperlukan.
+
+Sediakan pengaturan kedaluwarsa otomatis untuk FORCE_OPEN agar ujian tidak terbuka tanpa batas karena operator lupa menutupnya.
+
+## 9. Time Management
+
+- Gunakan waktu server sebagai sumber waktu utama.
+- Gunakan UTC untuk penyimpanan timestamp pada database.
+- Gunakan Asia/Jakarta atau WIB sebagai zona waktu default antarmuka.
+- Jangan mengandalkan jam lokal perangkat siswa.
+- Sinkronkan waktu client dengan waktu server secara berkala.
+- Validasi waktu buka harus lebih awal daripada waktu tutup.
+- Mendukung jadwal yang melewati tengah malam apabila diperlukan.
+- Perubahan jam pada perangkat siswa tidak boleh membuka akses ujian lebih awal.
+- Countdown hanya bersifat informatif; keputusan akses tetap berada di backend.
+
+Sistem harus dapat menentukan status ujian berdasarkan waktu server secara langsung, tanpa bergantung sepenuhnya pada cron job.
+
+## 10. Real-Time Status Synchronization
+
+Perubahan status manual oleh operator harus segera tercermin pada halaman siswa.
+
+Gunakan Server-Sent Events, WebSocket, atau mekanisme polling ringan yang sesuai.
+
+Persyaratan:
+
+- Status tidak membutuhkan refresh halaman manual.
+- Terapkan reconnect otomatis.
+- Sediakan fallback polling jika koneksi real-time gagal.
+- Hindari polling berfrekuensi tinggi yang tidak diperlukan.
+- Gunakan jitter dan exponential backoff untuk mencegah seluruh perangkat meminta data secara bersamaan.
+- Target perubahan status terlihat pada perangkat siswa dalam maksimal lima detik pada koneksi normal.
+- Endpoint redirect tetap memvalidasi status terbaru secara langsung.
+
+## 11. Internet Connection Handling
+
+Sistem harus menangani kondisi koneksi tidak stabil.
+
+### Ketika offline
+
+- Tampilkan indikator koneksi terputus.
+- Pertahankan pilihan kelas.
+- Tampilkan jadwal terakhir yang tersedia secara lokal.
+- Berikan label bahwa data mungkin belum diperbarui.
+- Nonaktifkan akses ujian sampai status berhasil diverifikasi kembali.
+- Jangan membuka link berdasarkan data cache ketika server tidak dapat dihubungi.
+
+### Ketika kembali online
+
+- Lakukan reconnect otomatis.
+- Ambil status ujian terbaru.
+- Sinkronkan waktu server.
+- Aktifkan kembali tombol akses apabila diizinkan.
+- Pertahankan halaman dan pilihan kelas siswa.
+
+### Ketika request gagal
+
+- Tampilkan pesan yang mudah dimengerti.
+- Sediakan tombol Coba Lagi.
+- Terapkan timeout, retry, dan exponential backoff.
+- Hindari loading tanpa batas waktu.
+
+Aplikasi tidak perlu menyimpan jawaban ujian karena pengerjaan soal terjadi pada platform eksternal.
+
+## 12. Announcements Management
+
+Operator dapat membuat pengumuman mengenai:
+
+- Perubahan jadwal.
+- Penundaan ujian.
+- Gangguan server.
+- Perubahan link.
+- Instruksi khusus.
+- Informasi sekolah.
+
+Pengumuman dapat ditujukan kepada:
+
+- Semua siswa.
+- Tingkatan tertentu.
+- Kelas tertentu.
+
+Sediakan tingkat prioritas:
+
+- Informasi.
+- Peringatan.
+- Darurat.
+
+Pengumuman prioritas tinggi harus terlihat jelas pada halaman siswa.
+
+## 13. Security Requirements
+
+### Authentication
+
+- Autentikasi operator menggunakan email atau username dan password.
+- Password disimpan menggunakan Argon2id atau bcrypt.
+- Gunakan session management yang aman.
+- Gunakan Secure, HttpOnly, dan SameSite cookies sesuai kebutuhan.
+- Terapkan rate limiting pada login.
+- Siapkan password reset yang aman.
+- Dukung MFA untuk operator apabila diperlukan.
+
+### Authorization
+
+- Seluruh endpoint pengelolaan data harus dilindungi autentikasi dan otorisasi.
+- Siswa hanya dapat mengakses endpoint publik.
+- Siswa tidak dapat memodifikasi jadwal.
+- Jangan hanya menyembunyikan tombol pada frontend sebagai bentuk keamanan.
+
+### Link Protection
+
+- URL ujian hanya disimpan pada backend.
+- URL tidak dikirim melalui public listing API.
+- Validasi URL menggunakan protokol HTTPS.
+- Cegah penggunaan javascript:, file:, dan protokol berbahaya lainnya.
+- Gunakan domain allowlist yang dapat dikelola secara terotorisasi.
+- Cegah open redirect yang menerima URL tujuan dari input pengguna publik.
+- Jangan cache response redirect yang dilindungi jadwal.
+- Jika menyediakan pemeriksaan link dari server, cegah SSRF dan akses menuju jaringan internal.
+
+### General Security
+
+- Perlindungan XSS.
+- Perlindungan CSRF.
+- Perlindungan SQL injection.
+- Input validation pada frontend dan backend.
+- Content Security Policy.
+- HTTPS.
+- Pengelolaan secret menggunakan environment variables.
+- Audit log.
+- Backup database.
+- Pembatasan data pribadi siswa.
+
+Jangan menyimpan password, token, atau URL privat secara tidak aman dalam source code dan log aplikasi.
+
+## 14. Exam Browser Compatibility
+
+Student Portal harus kompatibel dengan:
+
+- Chrome.
+- Safari.
+- Edge.
+- Firefox pada versi yang didukung.
+- Android WebView.
+- CBT Exam Browser.
+- Safe Exam Browser pada platform yang didukung.
+
+Persyaratan:
+
+- Responsive pada smartphone.
+- Redirect pada tab yang sama.
+- Tidak bergantung pada popup window.
+- Tidak membutuhkan browser extension.
+- Hindari fitur browser yang tidak didukung WebView.
+- Tidak memerlukan akses kamera atau mikrofon.
+- Uji alur redirect, autentikasi platform eksternal, dan navigasi pada browser yang benar-benar akan digunakan sekolah.
+
+Pastikan integrasi Exam Browser tidak mengganggu akses menuju platform eksternal yang telah diizinkan.
+
+Jangan mengklaim bahwa aplikasi dapat memblokir aktivitas siswa setelah siswa meninggalkan portal.
+
+## 15. Database Architecture
+
+Gunakan database relasional dengan struktur yang scalable.
+
+### Users
+
+- id
+- username
+- email
+- password_hash
+- role
+- is_active
+- created_at
+- updated_at
+
+### Academic Years
+
+- id
+- name
+- start_date
+- end_date
+- is_active
+
+### Semesters
+
+- id
+- academic_year_id
+- name
+- is_active
+
+### Classes
+
+- id
+- academic_year_id
+- name
+- grade_level
+- is_active
+- created_at
+- updated_at
+
+### Subjects
+
+- id
+- name
+- code
+- icon
+- is_active
+
+### Exams
+
+- id
+- public_id
+- name
+- subject_id
+- semester_id
+- description
+- target_url
+- start_at
+- end_at
+- publication_status
+- access_mode
+- override_expires_at
+- created_by
+- updated_by
+- created_at
+- updated_at
+- archived_at
+
+### Exam Classes
+
+Tabel relasi many-to-many antara ujian dan kelas.
+
+- exam_id
+- class_id
+
+Gunakan unique constraint pada kombinasi exam_id dan class_id.
+
+### Announcements
+
+- id
+- title
+- content
+- priority
+- audience_type
+- publish_at
+- expire_at
+- is_active
+- created_by
+- created_at
+
+Tambahkan tabel relasi untuk kelas atau tingkatan yang menjadi target pengumuman.
+
+### Access Logs
+
+- id
+- exam_id
+- selected_class_id
+- event_type
+- accessed_at
+- result
+- anonymous_session_id, jika diperlukan
+
+Minimalkan penyimpanan informasi identitas perangkat dan data pribadi siswa.
+
+### Audit Logs
+
+- id
+- user_id
+- action
+- entity_type
+- entity_id
+- previous_value
+- new_value
+- reason
+- created_at
+
+Gunakan foreign key, unique constraint, database index, migration, dan transaction pada operasi yang membutuhkan konsistensi.
+
+Jangan menyimpan status akses efektif sebagai satu-satunya sumber kebenaran karena status dapat berubah berdasarkan waktu.
+
+## 16. UI/UX Design Requirements
+
+Buat desain original dengan prinsip:
+
+- Modern.
+- Clean.
+- Minimalist.
+- Professional.
+- Mobile-first.
+- Accessible.
+- Fast-loading.
+- Student-friendly.
+
+### Visual Direction
+
+Gunakan warna netral sebagai dasar dan warna identitas sekolah sebagai primary color.
+
+Rekomendasi typography:
+
+- Inter.
+- Plus Jakarta Sans.
+
+Gunakan font yang konsisten dengan visual hierarchy yang jelas.
+
+### Student Interface
+
+Prioritaskan:
+
+- Pemilihan kelas yang mudah ditemukan.
+- Daftar mata pelajaran yang jelas.
+- Informasi waktu yang mudah dibaca.
+- Tombol akses berukuran nyaman untuk touchscreen.
+- Status akses dengan label dan warna.
+- Informasi koneksi.
+- Pengumuman penting.
+
+Gunakan status warna:
+
+- Hijau: dibuka.
+- Kuning atau oranye: terjadwal.
+- Abu-abu: ditutup.
+- Merah: dibatalkan atau mengalami gangguan.
+
+Status tidak boleh hanya mengandalkan warna.
+
+### Operator Interface
+
+Gunakan dashboard dengan sidebar navigation.
+
+Menu:
+
+- Dashboard.
+- Jadwal Ujian.
+- Kelas.
+- Mata Pelajaran.
+- Pengumuman.
+- Statistik.
+- Activity Log.
+- Pengaturan.
+
+Gunakan reusable components:
+
+- Button.
+- Input.
+- Dropdown.
+- Multi-select.
+- Date picker.
+- Time picker.
+- Data table.
+- Status badge.
+- Modal.
+- Toast notification.
+- Empty state.
+- Skeleton loading.
+- Error state.
+- Confirmation dialog.
+
+Sediakan mobile layout untuk operator yang perlu membuka dan menutup ujian melalui smartphone.
+
+### UX Rules
+
+- Operator harus dapat mengubah status akses ujian dalam maksimal dua interaksi setelah menemukan jadwal.
+- Berikan konfirmasi sebelum bulk actions.
+- Berikan feedback setelah setiap perubahan.
+- Hindari accidental click.
+- Jangan menggunakan animasi berlebihan.
+- Hindari layout yang menyebabkan horizontal scrolling pada smartphone.
+- Sediakan keyboard navigation dan focus state.
+- Gunakan WCAG 2.2 AA sebagai target aksesibilitas.
+
+## 17. Technical Stack
+
+Gunakan arsitektur modular monolith yang sederhana dan mudah dipelihara.
+
+Rekomendasi:
+
+- Frontend: Next.js dan TypeScript.
+- Backend: Next.js server-side API atau backend framework setara.
+- Database: PostgreSQL.
+- ORM: Prisma atau Drizzle.
+- Styling: Tailwind CSS.
+- Component library: shadcn/ui atau setara.
+- Validation: Zod.
+- Authentication: solusi autentikasi yang telah teruji.
+- Deployment: Docker.
+- Reverse proxy: Nginx atau Caddy.
+- Monitoring: uptime monitoring dan structured logs.
+- Load testing: k6.
+- End-to-end testing: Playwright.
+- Version control: Git.
+
+Gunakan dependency yang stabil dan kompatibel.
+
+Jangan menggunakan Redis, Kubernetes, atau microservices apabila belum ditemukan kebutuhan yang membenarkan kompleksitas tersebut.
+
+## 18. Infrastructure Requirements
+
+Sistem harus dirancang untuk:
+
+- Minimal 600 siswa aktif secara bersamaan.
+- Tambahan pengguna operator dan pengawas.
+- Target stress test 1.000 concurrent users.
+- Lonjakan akses ketika operator membuka ujian.
+- Akses serentak terhadap endpoint redirect.
+- Reconnect serentak setelah gangguan internet.
+
+Baseline awal:
+
+- 4 vCPU.
+- 8 GB RAM.
+- 50 GB SSD atau NVMe.
+- PostgreSQL.
+- Automated backup.
+- HTTPS.
+- CDN untuk aset statis.
+- Cloud monitoring.
+
+Gunakan region Jakarta atau region terdekat yang memenuhi kebutuhan sekolah.
+
+Sediakan opsi upgrade:
+
+- Pemisahan database dari application server.
+- Application server tambahan.
+- Load balancer.
+- Database standby.
+- Redis apabila dibutuhkan.
+
+Spesifikasi tersebut harus divalidasi melalui load testing. Jangan menyatakan kapasitas produksi terjamin hanya berdasarkan jumlah CPU dan RAM.
+
+## 19. Performance Optimization
+
+- Gunakan static assets yang terkompresi.
+- Minimalkan ukuran JavaScript bundle.
+- Gunakan caching untuk data publik yang tidak sensitif.
+- Jangan cache keputusan akses yang harus menggunakan status terbaru.
+- Terapkan database indexing.
+- Gunakan connection pooling.
+- Gunakan pagination untuk dashboard.
+- Hindari query N+1.
+- Optimalkan statistik dan access logging.
+- Jangan memuat seluruh activity log pada halaman dashboard.
+- Gunakan request deduplication apabila diperlukan.
+- Prioritaskan endpoint akses ujian saat terjadi lonjakan trafik.
+
+Gunakan target transfer halaman awal di bawah 500 KB dalam kondisi cold load, sejauh memungkinkan.
+
+## 20. Testing Requirements
+
+### Functional Testing
+
+Uji:
+
+- Login operator.
+- CRUD kelas.
+- CRUD mata pelajaran.
+- CRUD ujian.
+- Mapping satu ujian ke beberapa kelas.
+- Mapping mata pelajaran yang sama ke URL berbeda.
+- Publikasi ujian.
+- Jadwal otomatis.
+- FORCE_OPEN.
+- FORCE_CLOSE.
+- Kembali ke AUTO.
+- Kedaluwarsa manual override.
+- Redirect.
+- Pengumuman.
+- Activity log.
+
+### Edge Case Testing
+
+Uji kondisi:
+
+- Waktu server tepat pada jam buka.
+- Waktu server tepat pada jam tutup.
+- Jam perangkat siswa dimanipulasi.
+- Operator membuka ujian sebelum jadwal.
+- Operator menutup ujian saat sedang aktif.
+- Perubahan link saat ujian berlangsung.
+- Dua operator mengubah jadwal yang sama.
+- Siswa memilih kelas yang berbeda.
+- Link tujuan tidak valid.
+- Koneksi siswa terputus.
+- Server restart.
+- Database mengalami gangguan.
+- Browser melakukan refresh secara berulang.
+- Ujian diarsipkan saat masih memiliki jadwal.
+
+### Security Testing
+
+- Akses dashboard tanpa login.
+- Unauthorized API request.
+- Manipulasi public exam ID.
+- Open redirect.
+- XSS.
+- CSRF.
+- SQL injection.
+- Brute-force login.
+- Kebocoran URL melalui public API.
+- Cache yang membuka akses ujian sebelum waktunya.
+- Manipulasi waktu perangkat.
+- Penyalahgunaan permission operator.
+
+### Load Testing
+
+Gunakan k6 atau setara.
+
+Skenario wajib:
+
+1. 600 siswa membuka halaman utama.
+2. 600 siswa memilih kelas hampir bersamaan.
+3. 600 siswa meminta status jadwal.
+4. Operator membuka akses secara manual.
+5. Seluruh siswa mendapatkan perubahan status.
+6. 600 siswa menekan Masuk Ujian hampir bersamaan.
+7. 1.000 pengguna melakukan stress test.
+8. 600 siswa reconnect setelah gangguan internet.
+9. Operator menutup ujian ketika terjadi trafik tinggi.
+10. Soak test selama dua jam.
+
+Gunakan mock external destination pada load testing agar tidak membebani platform pihak ketiga tanpa izin.
+
+## 21. Acceptance Criteria
+
+Aplikasi dinyatakan siap produksi apabila:
+
+- Seluruh fitur utama telah berfungsi dengan database nyata.
+- Operator dapat mengelola seluruh jadwal tanpa mengubah source code.
+- Seluruh keputusan akses divalidasi pada backend.
+- Jadwal otomatis berfungsi dengan benar.
+- Manual override berfungsi dengan benar.
+- Status pada siswa diperbarui maksimal lima detik dalam kondisi normal.
+- URL ujian tidak bocor melalui daftar ujian publik.
+- Redirect bekerja sesuai status terbaru.
+- Siswa tidak dapat membuka akses yang ditutup melalui endpoint portal.
+- Sistem dapat melayani 600 pengguna aktif berdasarkan hasil pengujian.
+- Berhasil melewati stress test 1.000 pengguna sesuai workload yang ditentukan.
+- Response time API p95 di bawah 500 ms pada beban normal.
+- Error rate di bawah 0,1% pada beban normal.
+- Tidak ada kerentanan keamanan kritis yang belum ditangani.
+- Tidak ada data jadwal yang hilang akibat restart aplikasi.
+- Backup dan restore berhasil diuji.
+- Responsive pada mobile, tablet, dan desktop.
+- Kompatibilitas Exam Browser telah diuji pada perangkat target.
+
+Status PASS harus didukung bukti hasil pengujian aktual.
+
+## 22. Important System Limitations
+
+Dokumentasikan batasan berikut secara jelas:
+
+- Portal hanya mengontrol akses menuju link ujian, bukan pengerjaan ujian pada platform eksternal.
+- Setelah diarahkan, siswa dapat mengetahui URL eksternal dan berpotensi membagikannya.
+- Menutup akses pada portal tidak otomatis menghentikan ujian yang sedang berlangsung di platform eksternal.
+- Pembatasan pengumpulan jawaban harus dilakukan pada platform ujian eksternal.
+- Integrasi penutupan ujian eksternal hanya dapat dilakukan apabila platform tersebut menyediakan API yang sesuai.
+- Tanpa autentikasi siswa, pilihan kelas tidak dapat diverifikasi sebagai kelas siswa sebenarnya.
+- Jumlah klik akses bukan jumlah siswa unik dan bukan bukti siswa menyelesaikan ujian.
+- Portal tidak dapat mendeteksi seluruh aktivitas siswa setelah berpindah ke website eksternal.
+- Kapasitas platform ujian eksternal harus dievaluasi secara terpisah dari kapasitas portal.
+
+Jangan memberikan klaim keamanan atau kemampuan yang melebihi fungsi aktual sistem.
+
+## 23. Development Phases
+
+### Phase 1 — Planning
+
+- Analisis requirement.
+- Product Requirement Document.
+- User flow.
+- Sitemap.
+- Database ERD.
+- System architecture.
+- API specification.
+- Risk assessment.
+
+### Phase 2 — Design
+
+- Low-fidelity wireframe.
+- High-fidelity UI.
+- Design system.
+- Responsive layout.
+- Interactive prototype.
+- UX validation.
+
+### Phase 3 — Foundation
+
+- Project initialization.
+- Database.
+- Authentication.
+- Authorization.
+- Operator dashboard.
+- Class management.
+- Subject management.
+
+### Phase 4 — Core Functionality
+
+- Exam management.
+- Scheduling engine.
+- Manual override.
+- Student portal.
+- Secure redirect.
+- Announcement management.
+
+### Phase 5 — Reliability
+
+- Real-time status.
+- Connection recovery.
+- Logging.
+- Caching.
+- Database optimization.
+- Monitoring.
+
+### Phase 6 — Quality Assurance
+
+- Functional testing.
+- Security testing.
+- UI/UX testing.
+- Browser compatibility.
+- Load testing.
+- Failover dan recovery testing sesuai arsitektur.
+
+### Phase 7 — Production
+
+- Production deployment.
+- Domain configuration.
+- SSL.
+- Backup configuration.
+- Monitoring.
+- Documentation.
+- Simulasi ujian.
+- Production handover.
+
+## 24. Expected Deliverables
+
+Berikan hasil berupa:
+
+- Website yang berfungsi.
+- Source code lengkap.
+- Database schema.
+- Database migrations.
+- Seed data untuk pengujian.
+- Design system.
+- API documentation.
+- Docker configuration.
+- Environment variable template.
+- Setup guide.
+- Deployment guide.
+- Test scripts.
+- Functional testing report.
+- Security testing report.
+- Load testing report.
+- Operational SOP.
+- Backup and recovery SOP.
+- User manual operator.
+- User manual siswa.
+
+## 25. Agent Execution Rules
+
+- Gunakan environment development yang tersedia.
+- Lakukan dependency verification sebelum instalasi.
+- Jangan bergantung pada komputer lokal pengguna.
+- Periksa dokumentasi resmi teknologi yang digunakan.
+- Jangan menginstal dependency yang tidak diperlukan.
+- Gunakan pendekatan evidence-based, bukan trial and error tanpa diagnosis.
+- Gunakan data sintetis selama development.
+- Jangan menggunakan data pribadi siswa asli sebelum sistem siap dan penggunaan data telah diotorisasi.
+- Jangan menggunakan layanan berbayar tanpa persetujuan.
+- Jangan menggunakan secret asli pada repository.
+- Simpan checkpoint pada setiap milestone.
+- Dokumentasikan setiap keputusan teknis penting.
+- Lakukan testing selama pengembangan, bukan hanya setelah selesai.
+- Jangan melaporkan status berhasil apabila fitur belum diuji.
+- Jangan berhenti hanya pada pembuatan UI atau frontend.
+- Jangan menggunakan local storage sebagai database utama.
+- Jangan melakukan deployment produksi tanpa persetujuan.
+- Apabila menggunakan beberapa agent, koordinasikan pembagian pekerjaan, dependency, dan hasil testing secara terpusat.
+
+Mulai dari analisis kebutuhan dan perancangan arsitektur. Setelah requirement terdokumentasikan, lanjutkan implementasi, testing, dan penyelesaian aplikasi secara bertahap sampai seluruh acceptance criteria terpenuhi.

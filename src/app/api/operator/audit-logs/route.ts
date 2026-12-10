@@ -1,0 +1,9 @@
+import { getRuntimeDb } from "@/lib/runtime";
+import { handleOperatorAuditLogs } from "@/lib/route-handlers";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const db = await getRuntimeDb();
+  return handleOperatorAuditLogs(request, db);
+}

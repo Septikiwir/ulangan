@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 380" width="510" height="380" role="img"><title>Beka — Beristirahat dengan ekspresi santai</title><defs>
+<radialGradient id="bz-fur" cx=".32" cy=".20" r=".83"><stop stop-color="#FFD29C"/><stop offset=".45" stop-color="#E5A05D"/><stop offset=".8" stop-color="#BF6A3E"/><stop offset="1" stop-color="#97502F"/></radialGradient>
+<linearGradient id="bz-arm" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#FAC98B"/><stop offset=".52" stop-color="#D88C4C"/><stop offset="1" stop-color="#AD592F"/></linearGradient>
+<radialGradient id="bz-face" cx=".37" cy=".2" r=".87"><stop stop-color="#FFF0D3"/><stop offset=".62" stop-color="#F4C294"/><stop offset="1" stop-color="#D88967"/></radialGradient>
+<radialGradient id="bz-nose" cx=".3" cy=".22" r=".9"><stop stop-color="#FFCAAA"/><stop offset=".5" stop-color="#F4A280"/><stop offset="1" stop-color="#C26953"/></radialGradient>
+<radialGradient id="bz-belly" cx=".35" cy=".18" r=".92"><stop stop-color="#FFF5DE"/><stop offset=".65" stop-color="#F5D5AA"/><stop offset="1" stop-color="#DDA774"/></radialGradient>
+<radialGradient id="bz-cheek"><stop stop-color="#EB8676" stop-opacity=".75"/><stop offset="1" stop-color="#EB8676" stop-opacity="0"/></radialGradient>
+<radialGradient id="bz-shadow"><stop stop-color="#432D30" stop-opacity=".28"/><stop offset=".65" stop-color="#432D30" stop-opacity=".13"/><stop offset="1" stop-color="#432D30" stop-opacity="0"/></radialGradient>
+<linearGradient id="bz-desk" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#F8EBD7"/><stop offset=".52" stop-color="#EED9BA"/><stop offset="1" stop-color="#D1AB82"/></linearGradient>
+<linearGradient id="bz-edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#CFAD82"/><stop offset="1" stop-color="#9D7656"/></linearGradient>
+<linearGradient id="bz-lime" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#E1F48C"/><stop offset=".55" stop-color="#C7E36B"/><stop offset="1" stop-color="#8DAA3D"/></linearGradient>
+<linearGradient id="bz-green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6D9282"/><stop offset=".55" stop-color="#355C52"/><stop offset="1" stop-color="#24423B"/></linearGradient>
+</defs><style>
+.head{transform-origin:240px 175px;animation:bz-head 6s ease-in-out infinite}
+.tail{transform-origin:303px 231px;animation:bz-tail 6s ease-in-out infinite}
+.steam{transform-box:fill-box;transform-origin:bottom center;animation:bz-steam 6s ease-in-out infinite}
+.chest{transform-origin:240px 230px;animation:bz-breathe 6s ease-in-out infinite}
+@keyframes bz-head{0%,100%{transform:rotate(-4deg) translateY(6px)}50%{transform:rotate(3deg) translateY(2px)}}
+@keyframes bz-tail{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(4deg)}}
+@keyframes bz-steam{0%{transform:translateY(4px) scale(.92);opacity:.15}50%{transform:translateY(-6px) scale(1.06);opacity:.65}100%{transform:translateY(4px) scale(.92);opacity:.15}}
+@keyframes bz-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.02)}}
+@media(prefers-reduced-motion:reduce){.head,.tail,.steam,.chest{animation:none!important}}
+</style>
+<ellipse cx="258" cy="356" rx="209" ry="24" fill="url(#bz-shadow)"/>
+<g class="tail">
+ <path d="M303 231 C358 263 420 231 426 176 C430 143 410 131 397 148 C385 164 404 177 414 163" stroke="#8F4D31" stroke-width="25" fill="none" stroke-linecap="round"/>
+ <path d="M303 228 C358 260 417 230 422 177 C425 147 410 136 399 149 C392 159 402 170 410 163" stroke="url(#bz-arm)" stroke-width="19" fill="none" stroke-linecap="round"/>
+ <path d="M355 243 Q407 228 415 188" stroke="#FFE4AB" stroke-width="3" fill="none" opacity=".37" stroke-linecap="round"/>
+</g>
+<g class="chest">
+<rect x="152" y="168" width="177" height="111" rx="40" fill="url(#bz-green)"/>
+<path d="M169 184 Q195 161 226 166 L287 167 Q319 173 326 208 L319 268 L160 272Z" fill="url(#bz-fur)"/>
+<path d="M202 187 Q235 173 264 189 Q290 218 280 270 L194 271 Q183 227 202 187Z" fill="url(#bz-belly)"/>
+<path d="M199 171 Q235 185 272 171 L265 193 Q239 207 207 193Z" fill="url(#bz-lime)"/>
+<path d="M242 192 L258 208 L239 212 L232 199Z" fill="#91B443"/>
+</g>
+<g class="head">
+<ellipse cx="158" cy="107" rx="22" ry="26" fill="url(#bz-fur)" stroke="#B76E46" stroke-width="1.8"/>
+<ellipse cx="158" cy="109" rx="12" ry="17" fill="#C47B5E"/>
+<ellipse cx="160" cy="106" rx="8" ry="12" fill="#F4B18A"/>
+<ellipse cx="324" cy="103" rx="21" ry="26" fill="url(#bz-fur)" stroke="#B76E46" stroke-width="1.8"/>
+<ellipse cx="326" cy="105" rx="12" ry="17" fill="#BC7659"/>
+<ellipse cx="324" cy="102" rx="8" ry="12" fill="#F4B18A"/>
+<path d="M156 76 Q166 41 207 29 Q221 23 232 25 Q229 13 239 7 Q241 20 251 24 Q264 12 275 17 Q271 25 278 31 Q317 44 328 80 Q339 114 328 145 Q316 175 280 190 Q241 204 197 190 Q165 178 153 150 Q141 115 156 76Z" fill="url(#bz-fur)" stroke="#B7794A" stroke-width="1.5"/>
+<path d="M170 77 Q185 43 220 36 Q247 27 269 39" fill="none" stroke="#FFE2B2" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<path d="M173 93 Q177 64 201 66 Q222 63 241 83 Q259 64 283 65 Q306 67 310 92 Q322 117 309 147 Q300 175 265 184 Q241 192 215 185 Q178 177 169 150 Q158 119 173 93Z" fill="url(#bz-face)" stroke="#C88A63" stroke-width="1.3"/>
+<!-- Relaxed eyebrows + happy closed/crescent eyes -->
+<path d="M186 104 Q200 98 214 104 M268 104 Q282 98 296 104" stroke="#A26748" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+<path d="M189 124 Q201 115 213 124" stroke="#59372B" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M270 124 Q282 115 294 124" stroke="#59372B" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="183" cy="146" rx="24" ry="13" fill="url(#bz-cheek)"/><ellipse cx="302" cy="146" rx="24" ry="13" fill="url(#bz-cheek)"/>
+<path d="M238 110 Q227 115 226 131 Q220 149 218 158 Q216 177 241 179 Q264 179 265 160 Q263 148 257 130 Q255 115 245 110Z" fill="url(#bz-nose)" stroke="#BD765D" stroke-width="1.5"/>
+<path d="M235 118 Q230 130 230 143" stroke="#FFD8BC" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".8"/>
+<path d="M226 165 Q228 168 233 166 M249 166 Q254 168 257 164" fill="none" stroke="#A5594D" stroke-width="2.3" stroke-linecap="round"/>
+<path d="M224 179 Q242 190 259 179" stroke="#8E523C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M92 260 L390 260 Q405 259 417 269 L451 304 Q462 317 449 326 L61 326 Q47 318 60 304 L81 270 Q85 262 92 260Z" fill="url(#bz-edge)" transform="translate(0 14)"/>
+<path d="M92 254 L390 254 Q405 254 417 266 L451 301 Q462 312 449 319 L61 319 Q47 312 60 300 L81 264 Q85 256 92 254Z" fill="url(#bz-desk)" stroke="#D5B58B" stroke-width="1.6"/>
+<path d="M75 307 Q74 310 85 312 L430 312" stroke="#FFF3DC" stroke-width="3.5" opacity=".6" fill="none" stroke-linecap="round"/>
+<ellipse cx="240" cy="268" rx="112" ry="13" fill="url(#bz-shadow)"/>
+<!-- Folded arms resting comfortably on desk -->
+<path d="M174 206 Q146 212 146 239 Q146 263 188 269 L248 269 Q258 264 251 253 L188 244 Q182 222 174 206Z" fill="url(#bz-arm)" stroke="#B7794B" stroke-width="1.4"/>
+<path d="M304 207 Q332 213 332 239 Q332 263 288 269 L228 269 Q220 264 227 253 L288 244 Q296 222 304 207Z" fill="url(#bz-arm)" stroke="#B9774B" stroke-width="1.4"/>
+<ellipse cx="212" cy="259" rx="15" ry="9" fill="url(#bz-face)" stroke="#C98B65" stroke-width="1.2"/>
+<ellipse cx="266" cy="259" rx="15" ry="9" fill="url(#bz-face)" stroke="#C98B65" stroke-width="1.2"/>
+<!-- Warm tea mug with gentle animated steam on right -->
+<g transform="translate(334 252)">
+ <path d="M29 12 Q39 12 39 21 Q39 30 29 30" fill="none" stroke="#FFFDF4" stroke-width="5" stroke-linecap="round"/>
+ <rect x="0" y="6" width="31" height="32" rx="9" fill="#FAF9F6" stroke="#D2C3AB" stroke-width="1.4"/>
+ <ellipse cx="15.5" cy="7" rx="13" ry="4" fill="#A26748"/>
+ <g class="steam" fill="none" stroke="#FFFDF4" stroke-width="2.5" stroke-linecap="round">
+  <path d="M10 0 Q7 -7 12 -14"/>
+  <path d="M20 -1 Q24 -8 19 -16"/>
+ </g>
+</g>
+</svg>

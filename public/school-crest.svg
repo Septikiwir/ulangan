@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Logo Portal Ujian Sekolah">
+  <rect width="64" height="64" rx="20" fill="#382429" />
+  <path d="M32 13L15 19.5V31.8C15 42.6 22.3 50.8 32 53.5C41.7 50.8 49 42.6 49 31.8V19.5L32 13Z" fill="#4B3238" stroke="#C2E14A" stroke-width="1.8" />
+  <path d="M23 27.5C26 26.5 29 26.8 32 28.6C35 26.8 38 26.5 41 27.5V40C38 39 35 39.3 32 41.1C29 39.3 26 39 23 40V27.5Z" fill="#FAF9F6" />
+  <path d="M32 28.6V41.1" stroke="#382429" stroke-width="1.8" stroke-linecap="round" />
+  <circle cx="32" cy="21.5" r="2.8" fill="#F19B43" />
+</svg>

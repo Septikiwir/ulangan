@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #EFECE6;
+  --bg-surface: #FAF9F6;
+  --bg-subtle: #EAE6DD;
+  --bg-espresso: #382429;
+  --border-hairline: #E0D9CE;
+  --ink-primary: #24181C;
+  --ink-secondary: #5B524B;
+  --brand-primary: #382429;
+  --brand-primary-hover: #2A1A1E;
+  --accent-lime: #C2E14A;
+  --accent-lime-hover: #B4D43A;
+  --accent-lilac: #CEB6EC;
+  --accent-teal: #1E4343;
+  --accent-tangerine: #F19B43;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter Variable", system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bg-espresso);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.beka-mascot-host svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.beka-mascot-host[data-paused="true"] *,
+.beka-mascot-host[data-paused="true"] svg * {
+  animation-play-state: paused !important;
+}
