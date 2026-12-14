@@ -19,8 +19,6 @@ export const users = pgTable("users", {
   fullName: text("full_name").notNull(),
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull().default("OPERATOR"), // ADMIN | OPERATOR
-  mfaEnabled: boolean("mfa_enabled").notNull().default(false),
-  mfaSecret: text("mfa_secret"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -138,7 +136,6 @@ export const exams = pgTable(
       .notNull()
       .references(() => semesters.id, { onDelete: "restrict" }),
     description: text("description"),
-    platformName: text("platform_name"),
     targetUrl: text("target_url").notNull(),
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }).notNull(),
@@ -179,51 +176,6 @@ export const examClasses = pgTable(
   (table) => [
     primaryKey({ columns: [table.examId, table.classId] }),
     index("exam_classes_class_idx").on(table.classId),
-  ]
-);
-
-export const announcements = pgTable(
-  "announcements",
-  {
-    id: serial("id").primaryKey(),
-    title: text("title").notNull(),
-    content: text("content").notNull(),
-    priority: text("priority").notNull().default("INFO"), // INFO | WARNING | EMERGENCY
-    audienceType: text("audience_type").notNull().default("ALL"), // ALL | GRADE | CLASS
-    publishAt: timestamp("publish_at", { withTimezone: true }).notNull().defaultNow(),
-    expireAt: timestamp("expire_at", { withTimezone: true }),
-    isActive: boolean("is_active").notNull().default(true),
-    createdBy: integer("created_by").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("announcements_active_window_idx").on(
-      table.isActive,
-      table.publishAt,
-      table.expireAt
-    ),
-  ]
-);
-
-export const announcementTargets = pgTable(
-  "announcement_targets",
-  {
-    id: serial("id").primaryKey(),
-    announcementId: integer("announcement_id")
-      .notNull()
-      .references(() => announcements.id, { onDelete: "cascade" }),
-    gradeLevel: text("grade_level"),
-    classId: integer("class_id").references(() => classes.id, {
-      onDelete: "cascade",
-    }),
-  },
-  (table) => [
-    index("announcement_targets_ann_idx").on(table.announcementId),
-    index("announcement_targets_class_idx").on(table.classId),
-    index("announcement_targets_grade_idx").on(table.gradeLevel),
   ]
 );
 
@@ -288,6 +240,5 @@ export const systemSettings = pgTable("system_settings", {
   defaultOverrideExpiryMinutes: integer("default_override_expiry_minutes")
     .notNull()
     .default(180),
-  studentAuthEnabled: boolean("student_auth_enabled").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

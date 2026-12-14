@@ -110,7 +110,6 @@ Semua perhitungan menggunakan **Server UTC Timestamp** (`nowUtc`). Antarmuka men
 ```mermaid
 erDiagram
     users ||--o{ exams : "creates/updates"
-    users ||--o{ announcements : "creates"
     users ||--o{ audit_logs : "performs"
     users ||--o{ sessions : "owns"
     academic_years ||--o{ semesters : "has"
@@ -121,15 +120,12 @@ erDiagram
     classes ||--o{ exam_classes : "participates"
     exams ||--o{ access_logs : "records"
     classes ||--o{ access_logs : "selected_class"
-    announcements ||--o{ announcement_targets : "targets"
-    classes ||--o{ announcement_targets : "receives"
 ```
 
 ### Entitas Tambahan Penting
 - `allowed_domains`: daftar domain yang diizinkan untuk `target_url` (dikelola operator, default dapat diisi seperti `docs.google.com`, `forms.gle`, `forms.office.com`, `quizizz.com`, dll.).
 - `system_settings`: konfigurasi nama sekolah, logo URL/path, zona waktu default (`Asia/Jakarta`), durasi default `FORCE_OPEN` expiry (menit).
 - `sessions` & `login_rate_limits` & `password_reset_tokens`: keamanan autentikasi operator yang persisten di database.
-- Tabel legacy `announcements` dan `announcement_targets` masih ada di database, tetapi fitur pengumuman sudah dihapus dari kode; kedua tabel menunggu di-drop pada fase migrasi database setelah backup produksi. Hal yang sama berlaku untuk kolom legacy `exams.platform_name`, `system_settings.student_auth_enabled`, dan `users.mfa_enabled`/`users.mfa_secret`.
 
 ---
 
