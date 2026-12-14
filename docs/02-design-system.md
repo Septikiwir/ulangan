@@ -66,8 +66,7 @@ Antarmuka **Portal Ujian Sekolah** dirancang dengan pendekatan **Mobile-First**,
   2. *Hero Espresso Card* (`#382429`) menampilkan ujian berstatus `OPEN` beserta tombol `Detail` (`#FAF9F6`) dan `Masuk Ujian ->` (`#C2E14A`).
   3. Segmented pill filter waktu (`Hari ini`, `Besok`, `Semua jadwal`).
   4. Kartu daftar jadwal ujian (`#FAF9F6`, ikon sirkel pastel/lime/teal, status badge, hitung mundur, dan tombol aksi).
-- **Tab 3 — Profil Kelas (`profile`)**: Tampilan *Bento Grid* 2x2 terinspirasi Reference Image 2 (badge kelas *squircle* `CEB6EC`, kartu status jaringan `Sinkron`, kartu gelap `Ujian Aktif` dengan CTA lime `Buka Jadwal`, metrik `Terjadwal` biru-teal `1E4343`, serta tautan `Portal Operator` oranye `F19B43`).
-- **Navigasi**: Dok pil mengambang (`fixed bottom-4`) berisi 3 ikon di mobile (`md:hidden`), dan tab switcher pil terpusat di atas konten untuk desktop (`hidden md:flex`).
+- **Navigasi**: Alur siswa adalah pilih tingkat, lalu kelas, lalu jadwal ujian; tidak ada tab profil/beranda terpisah. URL lama `/profil`, `/profile`, dan `/mulai` dipertahankan sebagai redirect ke alur tersebut.
 
 ### Operator Portal (`/operator/*`)
 - **Desktop Workspace (`>= 1024px`)**: Sidebar kiri hangat `#FAF9F6` berpil aktif `#382429`, topbar jam WIB & CTA `Kontrol Ujian` `#C2E14A`.
@@ -82,4 +81,4 @@ Antarmuka **Portal Ujian Sekolah** dirancang dengan pendekatan **Mobile-First**,
 2. **Touch Target Minimum**: Seluruh tombol sentuh minimum `44px–48px` (`min-h-[44px]` / `min-h-[48px]`).
 3. **Focus & Contrast**: Focus ring visible (`#382429` / `#24181C`), kontras minimum WCAG AA di atas `#EFECE6`, `#FAF9F6`, `#382429`, dan `#C2E14A`.
 4. **Offline & Error Guard**: Saat `offline` atau server tidak terjangkau, banner peringatan muncul dan tombol `Masuk Ujian` dinonaktifkan otomatis hingga koneksi pulih.
-5. **Same-Tab Exam Browser Compliance**: Seluruh redirect memakai `<a target="_self">` dan server endpoint `GET /api/public/exams/[publicId]/access` dengan `302 Found` + `Cache-Control: no-store`, tanpa bocor `targetUrl` ke HTML atau JSON publik.
+5. **Same-Tab Exam Browser Compliance**: Seluruh redirect memakai `<a target="_self">` dan server endpoint `GET /exam/[publicId]/access` dengan `302 Found` + `Cache-Control: no-store`, tanpa bocor `targetUrl` ke HTML atau JSON publik.

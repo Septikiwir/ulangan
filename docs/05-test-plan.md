@@ -32,7 +32,7 @@ Seluruh modul logika inti dan API ditulis mengikuti siklus **Red -> Green -> Ref
 ### D. Core API & Database Transactions (`src/tests/api-integration.test.ts`)
 - CRUD Tahun Ajaran, Semester, Kelas (termasuk cegah hapus kelas dengan jadwal aktif, import CSV/Excel).
 - CRUD Mata Pelajaran dinamis dan mapping many-to-many satu ujian ke banyak kelas maupun dua ujian mapel sama ke URL berbeda per kelas.
-- Publikasi, duplikasi, arsip, override manual (`FORCE_OPEN` / `FORCE_CLOSE` / `AUTO`), dan pencatatan `audit_logs`.
+- Publikasi, arsip, override manual (`FORCE_OPEN` / `FORCE_CLOSE` / `AUTO`), dan pencatatan `audit_logs`.
 - Endpoint `/api/public/exams` tidak pernah membocorkan `target_url` pada JSON response.
 - Endpoint `/exam/[publicId]/access` memvalidasi status real-time, menolak saat ditutup/draft/arsip (`403` + `access_logs` `DENIED`), dan mengembalikan `302` + `Cache-Control: no-store` + `access_logs` `GRANTED` saat dibuka.
 - Proteksi endpoint `/api/operator/*` tanpa cookie sesi (`401`) dan proteksi CSRF Origin mismatch (`403`).

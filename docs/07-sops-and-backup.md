@@ -6,7 +6,7 @@
 ## 1. Standard Operating Procedure (SOP) Operasional Ujian
 
 ### H-1 Sebelum Ujian
-1. **Verifikasi Tahun Ajaran & Semester**: Pastikan semester aktif pada `/operator/settings` sudah benar.
+1. **Verifikasi Tahun Ajaran & Semester**: Pastikan tahun ajaran dan semester aktif sudah benar (data referensi ini dikelola melalui API internal operator; tidak ada menu Pengaturan tersendiri).
 2. **Verifikasi Kelas & Mata Pelajaran**: Periksa daftar kelas aktif di `/operator/classes` dan mapel di `/operator/subjects`.
 3. **Input & Cek Link Ujian**:
    - Tambahkan atau edit jadwal di `/operator/exams`.

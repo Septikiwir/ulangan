@@ -32,6 +32,8 @@
 15. `allowed_domains` (`id`, `domain`, `label`, `is_active`, `created_at`)
 16. `system_settings` (`id`, `school_name`, `school_logo_url`, `default_timezone`, `default_override_expiry_minutes`, `student_auth_enabled`, `updated_at`)
 
+> **Catatan legacy database:** tabel `announcements`/`announcement_targets` serta kolom `users.mfa_enabled`, `users.mfa_secret`, `exams.platform_name`, dan `system_settings.student_auth_enabled` masih ada di database, tetapi fiturnya sudah dihapus dari kode dan tidak dipakai API/UI. Semuanya menunggu di-drop pada fase migrasi database setelah backup produksi terverifikasi.
+
 ---
 
 ## 3. Public Student Endpoints
@@ -85,5 +87,5 @@ Endpoint server-side redirect (`Cache-Control: no-store`).
 Seluruh endpoint di bawah `/api/operator/*`:
 - Wajib cookie session HTTP-only valid (`exam_operator_session`).
 - Mutasi (`POST`, `PATCH`, `PUT`, `DELETE`) memverifikasi header `Origin` / `Host` (CSRF defense-in-depth + `SameSite=Lax`).
-- Seluruh operasi penting dicatat pada `audit_logs` dalam transaksi database yang sama.
+- Seluruh operasi penting dicatat pada `audit_logs` dalam transaksi database yang sama. Audit ini bersifat internal untuk keperluan forensik; tidak ada menu atau API baca audit log.
 - Penghapusan langsung kelas yang masih memiliki jadwal ujian aktif/terpublikasi ditolak dengan `409 Conflict`.

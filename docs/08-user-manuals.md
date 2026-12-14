@@ -26,7 +26,7 @@
 1. **Masuk ke Portal Operator**
    - Buka `/operator/login`, masukkan username/email serta password operator.
 2. **Menyiapkan Tahun Ajaran, Kelas & Mata Pelajaran**
-   - Buka **Pengaturan** untuk memastikan tahun ajaran, semester aktif, dan **Domain Allowlist** tujuan ujian sudah terdaftar.
+   - Pastikan tahun ajaran, semester aktif, dan **Domain Allowlist** tujuan ujian sudah terdaftar (data referensi ini dikelola melalui API internal operator; menu operator yang ditampilkan hanya Dashboard, Jadwal Ujian, Kalender, Kelas, Mata Pelajaran, dan Statistik).
    - Kelola daftar kelas di menu **Kelas** (tersedia tombol **Import CSV / Excel** untuk impor massal).
    - Kelola mata pelajaran dinamis di menu **Mata Pelajaran**.
 3. **Membuat & Mempublikasikan Jadwal Ujian**
@@ -37,7 +37,7 @@
 4. **Mengontrol Akses Secara Manual (Darurat / Cepat)**
    - Pada halaman **Dashboard** maupun **Jadwal Ujian**, gunakan tombol **Buka** (`FORCE_OPEN`), **Tutup** (`FORCE_CLOSE`), atau **Auto** langsung dari baris ujian.
    - Untuk aksi pada banyak jadwal sekaligus, centang kotak pilihan lalu pilih aksi massal dan konfirmasi pada dialog yang muncul.
-   - Mode `FORCE_OPEN` memiliki batas waktu kedaluwarsa otomatis (default 180 menit, dapat diubah di Pengaturan) agar akses tidak dibiarkan terbuka tanpa sengaja.
+   - Mode `FORCE_OPEN` memiliki batas waktu kedaluwarsa otomatis (default 180 menit dari konfigurasi sistem) agar akses tidak dibiarkan terbuka tanpa sengaja.
 5. **Mengelola Statistik**
    - Menu **Statistik** menampilkan jumlah klik redirect (bukan jumlah siswa unik).
    - Aksi operator yang penting dicatat otomatis sebagai audit internal untuk keperluan forensik; catatan ini tidak ditampilkan melalui menu atau API baca.
