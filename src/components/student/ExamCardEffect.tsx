@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId } from "react";
+import { useId } from "react";
 
 /**
  * Animated 2D SVG overlays for student exam cards, ported from the
@@ -42,7 +42,7 @@ export function ExamCardEffect({ variant }: { variant: "frozen" | "burned" }) {
 <path d="M7 30Q12 5 33 5H307Q326 5 333 28" /><path d="M9 44 8 63 17 81 8 101 16 124" /><path d="m24 245 14-14 16 18 24-9 20 11 25-10" /><path d="m310 15-10 17m-231-10-17-10m-37 192-3 27" /><path d="m319 216-5 40" />
 </g>
 <g fill="none" stroke="#84b8d5" strokeWidth="1.1" opacity=".6"><path d="m11 101 17 9-6 17 18 10-4 16m-8-43 11-8m290 79-18 9 5 15-13 12m8-27-12-6m-245 64 15-22 10 3m206 25-15-20-13 2m-199-228 10 22-8 15" /></g><g transform="translate(11 25)"><g className="ice-particle" style={{ animationDelay: "-1s" }} stroke="#fff" fill="none" strokeWidth="1.25" strokeLinecap="round"><path d="M-4 0H4M0-4V4M-3-3 3 3M-3 3 3-3" /></g></g><g transform="translate(325 50)"><g className="ice-particle" style={{ animationDelay: "-2.4s" }} stroke="#fff" fill="none" strokeWidth="1.25" strokeLinecap="round"><path d="M-4 0H4M0-4V4M-3-3 3 3M-3 3 3-3" /></g></g><g transform="translate(20 104)"><g className="ice-particle" style={{ animationDelay: "-0.4s" }} stroke="#fff" fill="none" strokeWidth="1.25" strokeLinecap="round"><path d="M-4 0H4M0-4V4M-3-3 3 3M-3 3 3-3" /></g></g><g transform="translate(319 22)"><g className="ice-particle" style={{ animationDelay: "-3.2s" }} stroke="#fff" fill="none" strokeWidth="1.25" strokeLinecap="round"><path d="M-4 0H4M0-4V4M-3-3 3 3M-3 3 3-3" /></g></g><g transform="translate(13 154)"><g className="ice-particle" style={{ animationDelay: "-1.9s" }} stroke="#fff" fill="none" strokeWidth="1.25" strokeLinecap="round"><path d="M-4 0H4M0-4V4M-3-3 3 3M-3 3 3-3" /></g></g>
-          < />
+          </>
         ) : (
           <>
             <defs>
@@ -61,7 +61,7 @@ export function ExamCardEffect({ variant }: { variant: "frozen" | "burned" }) {
 <path d="M268 270q15-13 18-25 9 5 10 13 12-11 15-17 4-7 1-17 13 8 13 23 12-13 12-35l3 19v39Z" fill={`url(#${uid}-fire)`} /><path d="M302 270q16-10 15-21 5 10 10 6 7-9 7-25 6 15 6 40Z" fill="#ffe6a0" /></g>
 <g className="fire-flame fire-f3"><path d="M51 270q22-8 26-24 4 14 11 17 16-12 15-20 17 7 17 19 13-3 22-13 13 9 13 17 21-14 19-24 17 6 22 22 18-5 25-18 4 15 14 15 13-7 15-18 18 16 32 27Z" fill="#f68a31" /><path d="M85 270 104 255 122 270 144 261 157 270 177 255 194 268 221 258 238 270Z" fill="#ffd66e" /></g>
 <path d="M0 267 32 263 58 268 84 264 115 270 144 264 165 268 191 264 215 269 241 263 267 268 296 263 340 266V270H0Z" fill="#914128" /><g transform="translate(8 260)"><circle className="fire-ember" style={{ animationDelay: "-0.2s" }} r="1.8" fill="#ffbc49" /></g><g transform="translate(20 253)"><circle className="fire-ember" style={{ animationDelay: "-1.1s" }} r="1.8" fill="#ffbc49" /></g><g transform="translate(34 258)"><circle className="fire-ember" style={{ animationDelay: "-0.6s" }} r="1.8" fill="#ffbc49" /></g><g transform="translate(313 260)"><circle className="fire-ember" style={{ animationDelay: "-1.2s" }} r="1.8" fill="#ffbc49" /></g><g transform="translate(325 245)"><circle className="fire-ember" style={{ animationDelay: "-0.4s" }} r="1.8" fill="#ffbc49" /></g><g transform="translate(334 263)"><circle className="fire-ember" style={{ animationDelay: "-1.5s" }} r="1.8" fill="#ffbc49" /></g>
-          < />
+          </>
         )}
       </svg>
     </div>
