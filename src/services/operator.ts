@@ -6,14 +6,12 @@ import {
   academicYears,
   accessLogs,
   allowedDomains,
-  auditLogs,
   classes,
   examClasses,
   exams,
   semesters,
   subjects,
   systemSettings,
-  users,
 } from "@/db/schema";
 import { evaluateExamAccess, getJakartaDateKey } from "@/lib/scheduling";
 import { validateTargetUrl } from "@/lib/link-security";
@@ -917,22 +915,6 @@ export async function getOperatorDashboardMetrics(
       )
     );
 
-  // Bounded recent audit logs (never load full table on dashboard)
-  const recentAuditLogs = await db
-    .select({
-      id: auditLogs.id,
-      action: auditLogs.action,
-      entityType: auditLogs.entityType,
-      entityId: auditLogs.entityId,
-      reason: auditLogs.reason,
-      createdAt: auditLogs.createdAt,
-      operatorName: users.fullName,
-    })
-    .from(auditLogs)
-    .leftJoin(users, eq(auditLogs.userId, users.id))
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(8);
-
   return {
     serverTime: nowUtc.toISOString(),
     totalActiveClasses,
@@ -944,9 +926,5 @@ export async function getOperatorDashboardMetrics(
     closedExamsCount: closedCount,
     totalAccessClicksToday,
     upcomingExams,
-    recentAuditLogs: recentAuditLogs.map((l) => ({
-      ...l,
-      createdAt: l.createdAt.toISOString(),
-    })),
   };
 }
