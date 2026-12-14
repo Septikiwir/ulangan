@@ -15,7 +15,7 @@
 
 ### 1.2 Authorization & CSRF Protection
 - Seluruh route `/operator/*` (kecuali `/operator/login` dan `/operator/reset-password`) dan `/api/operator/*` memvalidasi sesi di server (`getOperatorSession()`).
-- Siswa tidak pernah memiliki token operator dan tidak pernah dapat memodifikasi kelas, mata pelajaran, ujian, atau pengumuman.
+- Siswa tidak pernah memiliki token operator dan tidak pernah dapat memodifikasi kelas, mata pelajaran, atau ujian.
 - Proteksi CSRF ganda:
   1. Cookie session `SameSite=Lax`.
   2. Verifikasi `Origin` / `Referer` / `X-Requested-With` pada seluruh endpoint mutasi (`POST`, `PATCH`, `PUT`, `DELETE`).
