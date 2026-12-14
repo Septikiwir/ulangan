@@ -8,6 +8,13 @@
       "when": 1796825134700,
       "tag": "0000_medical_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797259598972,
+      "tag": "0001_drop-legacy-announcements-mfa-fields",
+      "breakpoints": true
     }
   ]
 }
