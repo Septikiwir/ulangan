@@ -13,7 +13,6 @@
    - Gunakan tombol **Cek Link** untuk memastikan URL memakai HTTPS, masuk domain allowlist, dan dapat dijangkau.
    - Klik tombol **Preview Link** untuk memastikan form ujian eksternal terbuka dengan benar.
    - Pastikan waktu **Jam Buka** dan **Jam Tutup** sesuai WIB dan publikasi diset **Terbit (`PUBLISHED`)**.
-4. **Siapkan Pengumuman**: Terbitkan pengumuman tata tertib di `/operator/announcements`.
 
 ### Hari-H Pelaksanaan Ujian
 1. **30 Menit Sebelum Mulai**: Buka `/operator` (bisa diakses melalui laptop maupun smartphone). Periksa `/api/health` dan daftar ujian hari ini.
@@ -23,7 +22,7 @@
    - Siswa yang sudah membuka halaman portal akan menerima pembaruan status otomatis dalam **maksimal 5 detik** tanpa refresh manual.
 3. **Jika Terjadi Gangguan Link / Ganti Paket Soal**:
    - Edit link tujuan pada `/operator/exams`, tekan **Cek Link**, simpan.
-   - Tambahkan pengumuman prioritas **Darurat** agar siswa yang mengalami kendala langsung melihat instruksi terbaru.
+   - Sampaikan instruksi terbaru kepada siswa yang mengalami kendala melalui kanal komunikasi sekolah.
 4. **Setelah Sesi Selesai**:
    - Pastikan akses sudah berstatus `Ditutup` (atau kembalikan ke `AUTO` bila sebelumnya menggunakan `FORCE_OPEN`).
    - Periksa **Statistik** dan **Activity Log** untuk evaluasi operasional.
