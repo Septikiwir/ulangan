@@ -8,12 +8,10 @@ import {
   users,
 } from "@/db/schema";
 import {
-  buildTotpUri,
   clearLoginRateLimit,
   consumePasswordResetToken,
   createPasswordResetToken,
   createSessionForUser,
-  generateTotpSecret,
   getSessionByToken,
   getSessionCookieOptions,
   isLoginRateLimited,
@@ -23,7 +21,6 @@ import {
   revokeSessionByToken,
   SESSION_COOKIE_NAME,
   verifyPassword,
-  verifyTotpCode,
 } from "@/lib/auth";
 import { probeTargetUrlSafe } from "@/lib/link-security";
 import { formatJakartaDate, formatJakartaTimeRange } from "@/lib/scheduling";
@@ -272,7 +269,6 @@ export async function handleExamAccessRedirect(
 const loginSchema = z.object({
   identifier: z.string().trim().min(1),
   password: z.string().min(1),
-  mfaCode: z.string().trim().optional(),
 });
 
 export async function handleOperatorLogin(request: Request, db: AppDatabase) {
@@ -333,25 +329,6 @@ export async function handleOperatorLogin(request: Request, db: AppDatabase) {
     );
   }
 
-  if (user.mfaEnabled && user.mfaSecret) {
-    if (!parsed.data.mfaCode) {
-      return jsonNoStore(
-        {
-          mfaRequired: true,
-          error: "Masukkan kode verifikasi MFA 6 digit dari aplikasi authenticator.",
-        },
-        401
-      );
-    }
-    if (!verifyTotpCode(user.mfaSecret, parsed.data.mfaCode)) {
-      await recordFailedLoginAttempt(db, rateKey);
-      return jsonNoStore(
-        { mfaRequired: true, error: "Kode MFA tidak valid atau kedaluwarsa." },
-        401
-      );
-    }
-  }
-
   await clearLoginRateLimit(db, rateKey);
   const { rawToken } = await createSessionForUser(db, user.id, {
     ipAddress: ip,
@@ -373,7 +350,6 @@ export async function handleOperatorLogin(request: Request, db: AppDatabase) {
         email: user.email,
         fullName: user.fullName,
         role: user.role,
-        mfaEnabled: user.mfaEnabled,
       },
     },
     200
@@ -495,66 +471,6 @@ export async function handlePasswordResetConfirm(
     });
   }
   return jsonNoStore({ ok: true, message: "Password berhasil diperbarui." }, 200);
-}
-
-export async function handleMfaSetup(request: Request, db: AppDatabase) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const secret = generateTotpSecret();
-  await db
-    .update(users)
-    .set({ mfaSecret: secret, updatedAt: new Date() })
-    .where(eq(users.id, auth.session.user.id));
-
-  return jsonNoStore({
-    secret,
-    otpauthUri: buildTotpUri(auth.session.user.username, secret),
-  });
-}
-
-export async function handleMfaToggle(request: Request, db: AppDatabase) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const body = await request.json().catch(() => null);
-  const enabled = Boolean(body?.enabled);
-  const code = typeof body?.code === "string" ? body.code : "";
-
-  const [userRow] = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, auth.session.user.id))
-    .limit(1);
-
-  if (!userRow) return jsonNoStore({ error: "User tidak ditemukan." }, 404);
-
-  if (enabled) {
-    if (!userRow.mfaSecret || !verifyTotpCode(userRow.mfaSecret, code)) {
-      return jsonNoStore(
-        { error: "Kode OTP 6 digit tidak valid untuk mengaktifkan MFA." },
-        400
-      );
-    }
-    await db
-      .update(users)
-      .set({ mfaEnabled: true, updatedAt: new Date() })
-      .where(eq(users.id, userRow.id));
-  } else {
-    await db
-      .update(users)
-      .set({ mfaEnabled: false, mfaSecret: null, updatedAt: new Date() })
-      .where(eq(users.id, userRow.id));
-  }
-
-  await writeAuditLog(db, {
-    userId: userRow.id,
-    action: enabled ? "MFA_ENABLED" : "MFA_DISABLED",
-    entityType: "user",
-    entityId: userRow.id,
-  });
-
-  return jsonNoStore({ ok: true, mfaEnabled: enabled }, 200);
 }
 
 // ---------- Core Exam Override & Link Check Handlers ----------

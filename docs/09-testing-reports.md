@@ -15,7 +15,7 @@
   3. `src/db/schema.test.ts` (3 tests): Migrasi SQL Drizzle pada PostgreSQL (PGlite), unique constraint `(exam_id, class_id)`, FK `RESTRICT` pada penghapusan kelas yang terikat jadwal, dan atomicity rollback transaksi.
   4. `src/services/seed.test.ts` (1 test): Idempotency seeding tahun ajaran, semester, kelas, mapel, domain allowlist, operator, dan jadwal ujian.
   5. `src/services/portal-and-operator.test.ts` (6 tests): Mapping 1 ujian ke banyak kelas, URL berbeda per kelas untuk mapel sama, validasi redirect `GRANTED`/`DENIED` + `access_logs`, duplikasi jadwal sebagai `DRAFT`, aksi massal `FORCE_CLOSE` + cegah hapus kelas aktif (`409`), dan import CSV kelas.
-  6. `src/lib/auth.test.ts` (6 tests): Hashing `bcryptjs`, sesi ter-hash `SHA-256` + revokasi, brute-force rate limit 5x gagal, single-use password reset token, RFC 6238 TOTP MFA, dan proteksi CSRF same-origin.
+  6. `src/lib/auth.test.ts` (5 tests): Hashing `bcryptjs`, sesi ter-hash `SHA-256` + revokasi, brute-force rate limit 5x gagal, single-use password reset token, dan proteksi CSRF same-origin.
   7. `src/lib/link-security.test.ts` (5 tests): Penolakan skema berbahaya (`http:`, `javascript:`, `data:`, `file:`), blokir IP privat/loopback/link-local/CGNAT (IPv4 & IPv6), penolakan domain lookalike, serta normalisasi URL HTTPS yang valid.
   8. `src/tests/http-security-and-routes.test.ts` (6 tests): Enforcement `401`, `403` CSRF, `429` rate limit, bebas kebocoran `targetUrl`, `Cache-Control: no-store` pada `/access`, dan blokir SSRF pada endpoint `check-link`.
 

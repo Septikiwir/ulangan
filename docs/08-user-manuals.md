@@ -24,7 +24,7 @@
 ## Bagian B — Panduan untuk Operator Sekolah
 
 1. **Masuk ke Portal Operator**
-   - Buka `/operator/login`, masukkan username/email serta password operator (dan kode OTP 6 digit bila MFA diaktifkan).
+   - Buka `/operator/login`, masukkan username/email serta password operator.
 2. **Menyiapkan Tahun Ajaran, Kelas & Mata Pelajaran**
    - Buka **Pengaturan** untuk memastikan tahun ajaran, semester aktif, dan **Domain Allowlist** tujuan ujian sudah terdaftar.
    - Kelola daftar kelas di menu **Kelas** (tersedia tombol **Import CSV / Excel** untuk impor massal).

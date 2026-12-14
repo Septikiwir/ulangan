@@ -66,7 +66,7 @@
    docker compose exec postgres psql -U portal_user -d portal_ujian -c "\dt"
    ```
    *(Catatan: `getDb()` pada startup otomatis menerapkan SQL migration dari `./drizzle`. Untuk seeding awal operator di produksi, jalankan container sekali dengan `npm run db:seed` atau script bootstrap dengan `SEED_ADMIN_PASSWORD` terpasang.)*
-6. Segera login ke `https://ujian.sekolah.sch.id/operator/login`, ubah password atau aktifkan **MFA TOTP**, serta verifikasi `/api/health` mengembalikan status `200 OK`.
+6. Segera login ke `https://ujian.sekolah.sch.id/operator/login`, ubah password bawaan, serta verifikasi `/api/health` mengembalikan status `200 OK`.
 
 ---
 

@@ -26,7 +26,7 @@
 
 | Role | Autentikasi | Hak Akses Utama |
 |------|-------------|-----------------|
-| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, opsional TOTP MFA, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, lihat statistik & activity log |
+| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, lihat statistik & activity log |
 | **Siswa** (Publik / Guest MVP) | Tidak wajib login | Pilih/ganti kelas (disimpan di `localStorage` perangkat), lihat jadwal kelas, pantau status real-time, klik Masuk Ujian menuju `/exam/[publicId]/access` |
 
 ---
@@ -40,14 +40,14 @@
   - `/exam/[publicId]/access` — Server-side Redirect Endpoint (validasi status, catat `access_logs`, 302 redirect ke `target_url` atau tampilkan halaman penolakan akses yang jelas).
   - `/status` — Health / status gangguan koneksi & panduan pemulihan.
 - **Operator Portal (Terproteksi Session)**
-  - `/operator/login` — Autentikasi operator (+ tantangan MFA jika aktif) & alur lupa password.
+  - `/operator/login` — Autentikasi operator & alur lupa password.
   - `/operator` — Dashboard ringkasan metrik hari ini, ujian aktif/berikutnya, dan aktivitas terbaru (paginated/terbatas).
   - `/operator/exams` — Manajemen jadwal ujian (tabel, pencarian, filter, pagination, bulk actions, quick override <= 2 klik, buat/edit/preview).
   - `/operator/calendar` — Kalender jadwal ujian lintas hari & kelas.
   - `/operator/classes` — Manajemen kelas & rombongan belajar + import CSV/Excel.
   - `/operator/subjects` — Manajemen mata pelajaran dinamis & ikon.
   - `/operator/analytics` — Statistik akses klik (dengan disclaimer tegas bahwa klik != siswa unik).
-  - `/operator/settings` — Pengaturan sekolah, tahun ajaran & semester aktif, domain allowlist, default expiry `FORCE_OPEN`, TOTP MFA operator, dan export/backup data.
+  - `/operator/settings` — Pengaturan sekolah, tahun ajaran & semester aktif, domain allowlist, default expiry `FORCE_OPEN`, dan export/backup data.
 
 ### User Flow: Siswa Mengakses Ujian
 ```mermaid
@@ -70,7 +70,7 @@ flowchart TD
 ### User Flow: Operator Mengelola & Override Ujian
 ```mermaid
 flowchart TD
-    O1["Operator Login (/operator/login)"] --> O2["Rate Limit & Verifikasi Hash (+ MFA jika aktif)"]
+    O1["Operator Login (/operator/login)"] --> O2["Rate Limit & Verifikasi Hash"]
     O2 --> O3["Operator Dashboard (/operator)"]
     O3 --> O4["Jadwal Ujian (/operator/exams)"]
     O4 --> O5["Buat / Edit Jadwal + Validasi URL Allowlist"]
@@ -183,7 +183,6 @@ erDiagram
 ### Operator Endpoints (Wajib Session Auth + Role Check + CSRF Protection)
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `POST /api/auth/password-reset/request`, `POST /api/auth/password-reset/confirm`
-- `POST /api/auth/mfa/setup`, `POST /api/auth/mfa/verify`
 - `GET/POST /api/operator/classes`, `PATCH/DELETE /api/operator/classes/[id]`, `POST /api/operator/classes/import`
 - `GET/POST /api/operator/subjects`, `PATCH/DELETE /api/operator/subjects/[id]`
 - `GET/POST /api/operator/exams`, `PATCH/DELETE /api/operator/exams/[id]`

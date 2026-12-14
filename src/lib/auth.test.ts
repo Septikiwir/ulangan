@@ -14,13 +14,10 @@ import {
   clearLoginRateLimit,
   createPasswordResetToken,
   consumePasswordResetToken,
-  generateTotpSecret,
-  generateTotpCode,
-  verifyTotpCode,
   isSameOriginRequest,
 } from "./auth";
 
-describe("Authentication, Sessions, Rate Limiting, Password Reset & MFA", () => {
+describe("Authentication, Sessions, Rate Limiting & Password Reset", () => {
   let db: AppDatabase;
 
   beforeEach(async () => {
@@ -105,17 +102,6 @@ describe("Authentication, Sessions, Rate Limiting, Password Reset & MFA", () => 
     expect(second.ok).toBe(false);
   });
 
-  it("generates and verifies RFC 6238 TOTP MFA codes within time window", () => {
-    const secret = generateTotpSecret();
-    const t = 1796800000000;
-    const code = generateTotpCode(secret, t);
-    expect(code).toMatch(/^\d{6}$/);
-    expect(verifyTotpCode(secret, code, t)).toBe(true);
-    expect(verifyTotpCode(secret, code, t + 30_000)).toBe(true);
-    expect(verifyTotpCode(secret, "000000", t)).toBe(
-      code === "000000" ? true : false
-    );
-  });
 
   it("enforces same-origin CSRF checks on mutating requests", () => {
     expect(
