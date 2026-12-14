@@ -15,7 +15,7 @@
 - Portal siswa tanpa wajib login (arsitektur disiapkan agar autentikasi siswa dapat diaktifkan di masa depan).
 - Endpoint redirect server-side terproteksi (`/exam/[publicId]/access`) yang memvalidasi status secara real-time sebelum mengarahkan di tab yang sama tanpa membocorkan `target_url` pada daftar publik.
 - Sinkronisasi status real-time via Server-Sent Events (SSE) + fallback polling ber-jitter/exponential backoff + offline resilience.
-- Statistik klik akses, audit log operator, domain allowlist, dan SSRF-safe link checker.
+- Statistik klik akses, pencatatan audit internal operator, domain allowlist, dan SSRF-safe link checker.
 
 **Di Luar Cakupan Sistem:**
 - Pembuatan soal, pengerjaan soal, penyimpanan jawaban, timer ujian eksternal, penilaian, koreksi, dan pengawasan aktivitas siswa setelah meninggalkan portal menuju platform eksternal.
@@ -47,7 +47,6 @@
   - `/operator/classes` — Manajemen kelas & rombongan belajar + import CSV/Excel.
   - `/operator/subjects` — Manajemen mata pelajaran dinamis & ikon.
   - `/operator/analytics` — Statistik akses klik (dengan disclaimer tegas bahwa klik != siswa unik).
-  - `/operator/logs` — Activity & Audit Log operator dengan filter entitas dan pencarian.
   - `/operator/settings` — Pengaturan sekolah, tahun ajaran & semester aktif, domain allowlist, default expiry `FORCE_OPEN`, TOTP MFA operator, dan export/backup data.
 
 ### User Flow: Siswa Mengakses Ujian
@@ -191,9 +190,8 @@ erDiagram
 - `POST /api/operator/exams/[id]/override` (`FORCE_OPEN`, `FORCE_CLOSE`, `AUTO`, `reason`, `expiresInMinutes`)
 - `POST /api/operator/exams/bulk` (buka, tutup, auto, arsipkan massal)
 - `POST /api/operator/exams/check-link` (validasi format + allowlist + SSRF-safe HEAD/GET probe)
-- `GET /api/operator/dashboard` (metrik ringkasan & aktivitas terbaru terbatas)
+- `GET /api/operator/dashboard` (metrik ringkasan)
 - `GET /api/operator/analytics` (statistik klik akses per ujian/kelas/hari)
-- `GET /api/operator/audit-logs` (paginated & filterable)
 - `GET/PATCH /api/operator/settings`, `GET/POST/DELETE /api/operator/allowed-domains`, `GET/POST /api/operator/academic-years`, `GET/POST /api/operator/semesters`
 
 ---
