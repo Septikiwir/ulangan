@@ -5,13 +5,11 @@ import {
   academicYears,
   accessLogs,
   allowedDomains,
-  auditLogs,
   classes,
   exams,
   semesters,
   subjects,
   systemSettings,
-  users,
 } from "@/db/schema";
 import { broadcastPortalEvent, bumpPortalCacheEpoch } from "@/lib/events";
 import { compareGradeLevels } from "@/lib/scheduling";
@@ -500,7 +498,7 @@ export async function handleOperatorExamsBulk(
   return jsonNoStore(result, 200);
 }
 
-// ---------- Analytics & Audit Logs ----------
+// ---------- Analytics ----------
 
 export async function handleOperatorAnalytics(
   request: Request,
@@ -547,59 +545,6 @@ export async function handleOperatorAnalytics(
       "Data ini menunjukkan jumlah klik untuk membuka link ujian, bukan jumlah siswa yang mengikuti atau menyelesaikan ujian.",
     byExam,
     byClass,
-  });
-}
-
-export async function handleOperatorAuditLogs(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const url = new URL(request.url);
-  const page = Math.max(1, Number(url.searchParams.get("page") || "1"));
-  const pageSize = Math.min(
-    50,
-    Math.max(1, Number(url.searchParams.get("pageSize") || "20"))
-  );
-  const entityType = url.searchParams.get("entityType");
-
-  const whereClause =
-    entityType && entityType !== "ALL"
-      ? eq(auditLogs.entityType, entityType)
-      : undefined;
-
-  const [{ total }] = await db
-    .select({ total: sql<number>`count(*)::int` })
-    .from(auditLogs)
-    .where(whereClause);
-
-  const rows = await db
-    .select({
-      id: auditLogs.id,
-      action: auditLogs.action,
-      entityType: auditLogs.entityType,
-      entityId: auditLogs.entityId,
-      previousValue: auditLogs.previousValue,
-      newValue: auditLogs.newValue,
-      reason: auditLogs.reason,
-      createdAt: auditLogs.createdAt,
-      operatorName: users.fullName,
-      operatorUsername: users.username,
-    })
-    .from(auditLogs)
-    .leftJoin(users, eq(auditLogs.userId, users.id))
-    .where(whereClause)
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
-
-  return jsonNoStore({
-    items: rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
-    total,
-    page,
-    pageSize,
   });
 }
 
