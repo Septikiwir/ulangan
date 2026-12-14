@@ -1,0 +1,48 @@
+name: Generate Drizzle migration
+
+# Manual only. Run this on the migration branch AFTER the schema edit
+# (src/db/schema.ts) has been pushed to that branch. It generates the
+# Drizzle migration files and commits them back to the same branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-migration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate migration
+        run: npm run db:generate -- --name drop-legacy-announcements-mfa-fields
+
+      - name: Commit generated migration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add drizzle/
+          if git diff --cached --quiet; then
+            echo "No migration changes generated. Check that the schema edit is on this branch."
+            exit 1
+          fi
+          git commit -m "chore: generate migration dropping legacy tables and columns"
+          git push origin HEAD:${{ github.ref_name }}
