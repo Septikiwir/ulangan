@@ -56,17 +56,16 @@ Mengembalikan konfigurasi portal dan daftar kelas aktif.
   ```
 
 ### `GET /api/public/exams?classId=<id>&filter=<today|tomorrow|all>`
-Mengembalikan jadwal ujian yang sudah `PUBLISHED` untuk kelas tersebut beserta pengumuman aktif yang relevan.
+Mengembalikan jadwal ujian yang sudah `PUBLISHED` untuk kelas tersebut .
 - **Headers**: `Cache-Control: no-store, no-cache, must-revalidate`
 - **Response `200`**:
   - `serverTime`: UTC ISO string
   - `exams`: array of `{ publicId, name, subject: { name, code, icon }, description, startAt, endAt, effectiveStatus, accessible, accessMode, overrideExpiresAt }` (**TIDAK ADA `targetUrl`**)
-  - `announcements`: array pengumuman aktif relevan untuk `ALL`, `GRADE` kelas terpilih, atau `CLASS` terpilih, diurutkan berdasarkan prioritas (`EMERGENCY` > `WARNING` > `INFO`).
 
 ### `GET /api/public/events?classId=<id>`
 Server-Sent Events (SSE) stream untuk real-time status synchronization.
 - Mengirim event awal `connected` berisi `{ serverTime }`.
-- Mengirim event `exam_updated` dan `announcement_updated` secara instan saat operator menyimpan/mengubah/melakukan override.
+- Mengirim event `exam_updated` secara instan saat operator menyimpan/mengubah/melakukan override.
 - Mengirim `heartbeat` berkala tiap 25 detik beserta `serverTime` untuk menjaga koreksi jam client dan mendeteksi koneksi terputus.
 
 ### `GET /api/public/time`
