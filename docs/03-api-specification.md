@@ -45,8 +45,7 @@ Mengembalikan konfigurasi portal dan daftar kelas aktif.
     "school": {
       "name": "SMP Negeri 1 Nusantara",
       "logoUrl": "/school-crest.svg",
-      "defaultTimezone": "Asia/Jakarta",
-      "studentAuthEnabled": false
+      "defaultTimezone": "Asia/Jakarta"
     },
     "activeAcademicYear": { "id": 1, "name": "2026/2027" },
     "activeSemester": { "id": 1, "name": "Ganjil" },
@@ -61,7 +60,7 @@ Mengembalikan jadwal ujian yang sudah `PUBLISHED` untuk kelas tersebut beserta p
 - **Headers**: `Cache-Control: no-store, no-cache, must-revalidate`
 - **Response `200`**:
   - `serverTime`: UTC ISO string
-  - `exams`: array of `{ publicId, name, subject: { name, code, icon }, description, platformName, startAt, endAt, effectiveStatus, accessible, accessMode, overrideExpiresAt }` (**TIDAK ADA `targetUrl`**)
+  - `exams`: array of `{ publicId, name, subject: { name, code, icon }, description, startAt, endAt, effectiveStatus, accessible, accessMode, overrideExpiresAt }` (**TIDAK ADA `targetUrl`**)
   - `announcements`: array pengumuman aktif relevan untuk `ALL`, `GRADE` kelas terpilih, atau `CLASS` terpilih, diurutkan berdasarkan prioritas (`EMERGENCY` > `WARNING` > `INFO`).
 
 ### `GET /api/public/events?classId=<id>`
