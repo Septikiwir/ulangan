@@ -12,7 +12,7 @@
 - Manajemen tahun ajaran, semester, kelas/rombel, dan mata pelajaran dinamis.
 - Manajemen jadwal dan tautan ujian eksternal (Google Forms, Microsoft Forms, Quizizz, Moodle, CBT, dll.).
 - Mesin penjadwalan berbasis waktu server UTC + tampilan Asia/Jakarta (WIB) serta manual override (`AUTO`, `FORCE_OPEN` dengan auto-expiry, `FORCE_CLOSE`).
-- Portal siswa tanpa wajib login (arsitektur disiapkan agar autentikasi siswa dapat diaktifkan di masa depan).
+- Portal siswa tanpa login: siswa memilih tingkat, lalu kelas, lalu melihat jadwal ujian kelas tersebut.
 - Endpoint redirect server-side terproteksi (`/exam/[publicId]/access`) yang memvalidasi status secara real-time sebelum mengarahkan di tab yang sama tanpa membocorkan `target_url` pada daftar publik.
 - Sinkronisasi status real-time via Server-Sent Events (SSE) + fallback polling ber-jitter/exponential backoff + offline resilience.
 - Statistik klik akses, pencatatan audit internal operator, domain allowlist, dan SSRF-safe link checker.
@@ -26,7 +26,7 @@
 
 | Role | Autentikasi | Hak Akses Utama |
 |------|-------------|-----------------|
-| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, lihat statistik & activity log |
+| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist (melalui API internal), lihat statistik klik |
 | **Siswa** (Publik / Guest MVP) | Tidak wajib login | Pilih/ganti kelas (disimpan di `localStorage` perangkat), lihat jadwal kelas, pantau status real-time, klik Masuk Ujian menuju `/exam/[publicId]/access` |
 
 ---
@@ -41,13 +41,14 @@
   - `/status` — Health / status gangguan koneksi & panduan pemulihan.
 - **Operator Portal (Terproteksi Session)**
   - `/operator/login` — Autentikasi operator & alur lupa password.
-  - `/operator` — Dashboard ringkasan metrik hari ini, ujian aktif/berikutnya, dan aktivitas terbaru (paginated/terbatas).
+  - `/operator` — Dashboard ringkasan metrik hari ini serta ujian aktif/berikutnya.
   - `/operator/exams` — Manajemen jadwal ujian (tabel, pencarian, filter, pagination, bulk actions, quick override <= 2 klik, buat/edit/preview).
   - `/operator/calendar` — Kalender jadwal ujian lintas hari & kelas.
   - `/operator/classes` — Manajemen kelas & rombongan belajar + import CSV/Excel.
   - `/operator/subjects` — Manajemen mata pelajaran dinamis & ikon.
   - `/operator/analytics` — Statistik akses klik (dengan disclaimer tegas bahwa klik != siswa unik).
-  - `/operator/settings` — Pengaturan sekolah, tahun ajaran & semester aktif, domain allowlist, default expiry `FORCE_OPEN`, dan export/backup data.
+  - Menu operator yang ditampilkan hanya enam: Dashboard, Jadwal Ujian, Kalender, Kelas, Mata Pelajaran, dan Statistik. Pengaturan sekolah, tahun ajaran/semester, dan domain allowlist dikelola melalui API internal operator (lihat bagian API), bukan menu tersendiri.
+  - URL lama `/profil`, `/profile`, dan `/mulai` dipertahankan sebagai redirect ke alur pilih tingkat/kelas agar tautan lama tidak rusak.
 
 ### User Flow: Siswa Mengakses Ujian
 ```mermaid
@@ -128,7 +129,7 @@ erDiagram
 - `allowed_domains`: daftar domain yang diizinkan untuk `target_url` (dikelola operator, default dapat diisi seperti `docs.google.com`, `forms.gle`, `forms.office.com`, `quizizz.com`, dll.).
 - `system_settings`: konfigurasi nama sekolah, logo URL/path, zona waktu default (`Asia/Jakarta`), durasi default `FORCE_OPEN` expiry (menit).
 - `sessions` & `login_rate_limits` & `password_reset_tokens`: keamanan autentikasi operator yang persisten di database.
-- `announcement_targets`: relasi target pengumuman (`grade_level` dan/atau `class_id`).
+- Tabel legacy `announcements` dan `announcement_targets` masih ada di database, tetapi fitur pengumuman sudah dihapus dari kode; kedua tabel menunggu di-drop pada fase migrasi database setelah backup produksi. Hal yang sama berlaku untuk kolom legacy `exams.platform_name`, `system_settings.student_auth_enabled`, dan `users.mfa_enabled`/`users.mfa_secret`.
 
 ---
 
@@ -191,7 +192,7 @@ erDiagram
 - `POST /api/operator/exams/check-link` (validasi format + allowlist + SSRF-safe HEAD/GET probe)
 - `GET /api/operator/dashboard` (metrik ringkasan)
 - `GET /api/operator/analytics` (statistik klik akses per ujian/kelas/hari)
-- `GET/PATCH /api/operator/settings`, `GET/POST/DELETE /api/operator/allowed-domains`, `GET/POST /api/operator/academic-years`, `GET/POST /api/operator/semesters`
+- `GET/PATCH /api/operator/settings`, `GET/POST/DELETE /api/operator/allowed-domains`, `GET/POST /api/operator/academic-years`, `GET/POST /api/operator/semesters` — API internal operator (tanpa menu UI tersendiri); datanya menopang halaman yang ditampilkan dan validasi tautan ujian
 
 ---
 
@@ -203,7 +204,7 @@ erDiagram
 | Lonjakan trafik serentak saat jam buka (600+ siswa) | Connection pool habis / timeout | Query terindeks, tidak ada query N+1, jitter pada reconnect/polling, pagination dashboard, HTTP pooling. |
 | Kebocoran URL ujian sebelum waktunya | Siswa mengakses form lebih awal | `target_url` tidak pernah masuk payload publik; hanya dikirim sebagai header `Location` saat `302` jika validasi lulus. |
 | Open Redirect / SSRF pada input URL operator | Serangan redirect atau akses jaringan internal | Validasi skema `https:` saja, cek domain allowlist, blokir IP privat/loopback/link-local sebelum server probe. |
-| Operator lupa menutup `FORCE_OPEN` | Ujian terbuka terus menerus | Default `override_expires_at` otomatis (dapat diatur di settings, mis. 180 menit). |
+| Operator lupa menutup `FORCE_OPEN` | Ujian terbuka terus menerus | Default `override_expires_at` otomatis dari konfigurasi sistem (mis. 180 menit). |
 | Koneksi siswa putus saat menunggu ujian | Data usang / tombol macet | Offline indicator jelas, nonaktifkan tombol akses saat offline, auto-reconnect & re-sync saat online kembali. |
 
 ---
@@ -214,3 +215,9 @@ erDiagram
 2. Setelah diarahkan ke platform eksternal, siswa dapat melihat URL tujuan di browser dan berpotensi membagikannya; pembatasan peserta dan batas waktu pengumpulan jawaban harus dikonfigurasi pula di platform tujuan (mis. Google Forms / Moodle / CBT).
 3. Menutup akses di portal mencegah masuknya akses baru melalui portal, namun tidak otomatis menghentikan sesi pengerjaan yang sudah terbuka di platform eksternal.
 4. Tanpa login siswa, pilihan kelas bersifat self-selected dan jumlah klik pada statistik mencerminkan jumlah upaya akses, bukan jumlah siswa unik yang menyelesaikan ujian.
+
+---
+
+## 10. Continuous Integration
+
+GitHub Actions menjalankan CI pada push ke `main` dan pada setiap pull request: `npm run typecheck`, `npm test`, dan `npm run build`.
