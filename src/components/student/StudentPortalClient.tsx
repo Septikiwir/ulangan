@@ -29,6 +29,7 @@ import {
   StatusBadge,
 } from "@/components/ui/Primitives";
 import { SubjectIcon } from "@/components/student/SubjectIcon";
+import { ExamCardEffect } from "@/components/student/ExamCardEffect";
 import { MascotHeroCard } from "@/components/student/MascotHeroCard";
 import {
   formatCountdown,
@@ -1285,6 +1286,8 @@ export function StudentPortalClient({
                               isEnded && "exam-card-burned"
                             )}
                           >
+                            {isFrozen && <ExamCardEffect variant="frozen" />}
+                            {isEnded && <ExamCardEffect variant="burned" />}
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-start gap-3 min-w-0">
                                 <div
