@@ -223,7 +223,7 @@ export function describeAccessDenial(reasonCode: AccessReasonCode): {
     case "POSTPONED":
       return {
         title: "Ujian Ditunda",
-        message: "Jadwal ujian ini sedang ditunda. Silakan pantau pengumuman sekolah.",
+        message: "Jadwal ujian ini sedang ditunda. Silakan pantau informasi dari sekolah.",
       };
     case "FORCE_CLOSED":
       return {
