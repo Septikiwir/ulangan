@@ -15,7 +15,7 @@
 
 ## 2. Database Schema Overview (PostgreSQL + Drizzle ORM)
 
-1. `users` (`id`, `username`, `email`, `full_name`, `password_hash`, `role`, `mfa_enabled`, `mfa_secret`, `is_active`, `created_at`, `updated_at`)
+1. `users` (`id`, `username`, `email`, `full_name`, `password_hash`, `role`, `is_active`, `created_at`, `updated_at`)
 2. `sessions` (`id`, `user_id`, `token_hash`, `expires_at`, `ip_address`, `user_agent`, `created_at`)
 3. `password_reset_tokens` (`id`, `user_id`, `token_hash`, `expires_at`, `used_at`, `created_at`)
 4. `login_rate_limits` (`key`, `attempts`, `first_attempt_at`, `locked_until`)
@@ -23,16 +23,13 @@
 6. `semesters` (`id`, `academic_year_id`, `name`, `is_active`, `created_at`)
 7. `classes` (`id`, `academic_year_id`, `name`, `grade_level`, `is_active`, `archived_at`, `created_at`, `updated_at`)
 8. `subjects` (`id`, `name`, `code`, `icon`, `grade_level`, `is_active`, `created_at`, `updated_at`)
-9. `exams` (`id`, `public_id`, `name`, `subject_id`, `semester_id`, `description`, `platform_name`, `target_url`, `start_at`, `end_at`, `timezone`, `publication_status`, `access_mode`, `override_expires_at`, `override_reason`, `created_by`, `updated_by`, `created_at`, `updated_at`, `archived_at`)
+9. `exams` (`id`, `public_id`, `name`, `subject_id`, `semester_id`, `description`, `target_url`, `start_at`, `end_at`, `timezone`, `publication_status`, `access_mode`, `override_expires_at`, `override_reason`, `created_by`, `updated_by`, `created_at`, `updated_at`, `archived_at`)
 10. `exam_classes` (`exam_id`, `class_id`) — Unique composite PK `(exam_id, class_id)`
-11. `announcements` (`id`, `title`, `content`, `priority`, `audience_type`, `publish_at`, `expire_at`, `is_active`, `created_by`, `created_at`, `updated_at`)
-12. `announcement_targets` (`id`, `announcement_id`, `grade_level`, `class_id`)
-13. `access_logs` (`id`, `exam_id`, `selected_class_id`, `event_type`, `result`, `reason`, `anonymous_session_id`, `accessed_at`)
-14. `audit_logs` (`id`, `user_id`, `action`, `entity_type`, `entity_id`, `previous_value`, `new_value`, `reason`, `created_at`)
-15. `allowed_domains` (`id`, `domain`, `label`, `is_active`, `created_at`)
-16. `system_settings` (`id`, `school_name`, `school_logo_url`, `default_timezone`, `default_override_expiry_minutes`, `student_auth_enabled`, `updated_at`)
+11. `access_logs` (`id`, `exam_id`, `selected_class_id`, `event_type`, `result`, `reason`, `anonymous_session_id`, `accessed_at`)
+12. `audit_logs` (`id`, `user_id`, `action`, `entity_type`, `entity_id`, `previous_value`, `new_value`, `reason`, `created_at`)
+13. `allowed_domains` (`id`, `domain`, `label`, `is_active`, `created_at`)
+14. `system_settings` (`id`, `school_name`, `school_logo_url`, `default_timezone`, `default_override_expiry_minutes`, `updated_at`)
 
-> **Catatan legacy database:** tabel `announcements`/`announcement_targets` serta kolom `users.mfa_enabled`, `users.mfa_secret`, `exams.platform_name`, dan `system_settings.student_auth_enabled` masih ada di database, tetapi fiturnya sudah dihapus dari kode dan tidak dipakai API/UI. Semuanya menunggu di-drop pada fase migrasi database setelah backup produksi terverifikasi.
 
 ---
 
