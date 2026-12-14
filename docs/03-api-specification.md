@@ -82,7 +82,7 @@ Endpoint server-side redirect (`Cache-Control: no-store`).
 
 ## 4. Operator Endpoints (Authenticated)
 
-Seluruh endpoint di bawah `/api/operator/*` dan `/api/auth/mfa/*`:
+Seluruh endpoint di bawah `/api/operator/*`:
 - Wajib cookie session HTTP-only valid (`exam_operator_session`).
 - Mutasi (`POST`, `PATCH`, `PUT`, `DELETE`) memverifikasi header `Origin` / `Host` (CSRF defense-in-depth + `SameSite=Lax`).
 - Seluruh operasi penting dicatat pada `audit_logs` dalam transaksi database yang sama.

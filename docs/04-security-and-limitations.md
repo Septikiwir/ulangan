@@ -11,7 +11,6 @@
 - **Cookie Security**: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` aktif otomatis saat protokol HTTPS / production (`NODE_ENV=production` dan `ALLOW_INSECURE_COOKIE` tidak di-set).
 - **Brute-Force Rate Limiting**: Tabel `login_rate_limits` melacak percobaan login gagal per `ip + username/email`; setelah 5 kegagalan dalam 15 menit, login dikunci sementara (HTTP `429 Too Many Requests`) dengan header `Retry-After`.
 - **Password Reset**: Token reset 256-bit satu kali pakai berbatas waktu (30 menit), disimpan ter-hash (`SHA-256`), dengan `used_at` untuk mencegah replay.
-- **Multi-Factor Authentication (MFA)**: Dukungan opsional TOTP (RFC 6238, SHA-1, 6 digit, window ±1 langkah) per akun operator yang dapat diaktifkan/dinonaktifkan di Pengaturan.
 
 ### 1.2 Authorization & CSRF Protection
 - Seluruh route `/operator/*` (kecuali `/operator/login` dan `/operator/reset-password`) dan `/api/operator/*` memvalidasi sesi di server (`getOperatorSession()`).

@@ -13,8 +13,6 @@ export default function OperatorLoginPage() {
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [mfaCode, setMfaCode] = useState("");
-  const [mfaRequired, setMfaRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,12 +34,10 @@ export default function OperatorLoginPage() {
         body: JSON.stringify({
           identifier,
           password,
-          ...(mfaRequired ? { mfaCode } : {}),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.mfaRequired) setMfaRequired(true);
         setError(data.error || "Gagal masuk. Periksa kredensial Anda.");
         return;
       }
@@ -180,28 +176,6 @@ export default function OperatorLoginPage() {
                   placeholder="Masukkan password operator"
                 />
               </div>
-
-              {mfaRequired && (
-                <div>
-                  <label
-                    htmlFor="mfaCode"
-                    className="mb-1.5 block text-xs font-bold text-[#24181C]"
-                  >
-                    Kode Verifikasi MFA (6 Digit)
-                  </label>
-                  <Input
-                    id="mfaCode"
-                    name="mfaCode"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value)}
-                    placeholder="123456"
-                  />
-                </div>
-              )}
 
               <Button
                 type="submit"

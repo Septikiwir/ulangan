@@ -76,7 +76,6 @@ export async function getSessionByToken(
         email: users.email,
         fullName: users.fullName,
         role: users.role,
-        mfaEnabled: users.mfaEnabled,
         isActive: users.isActive,
       },
     })
@@ -231,99 +230,6 @@ export async function consumePasswordResetToken(
 
     return { ok: true, userId: tokenRow.userId };
   });
-}
-
-// RFC 4648 Base32 for TOTP
-const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-
-function base32Encode(buf: Buffer): string {
-  let bits = 0;
-  let value = 0;
-  let out = "";
-  for (const byte of buf) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      out += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) {
-    out += BASE32_ALPHABET[(value << (5 - bits)) & 31];
-  }
-  return out;
-}
-
-function base32Decode(str: string): Buffer {
-  const clean = str.toUpperCase().replace(/[^A-Z2-7]/g, "");
-  let bits = 0;
-  let value = 0;
-  const bytes: number[] = [];
-  for (const char of clean) {
-    const idx = BASE32_ALPHABET.indexOf(char);
-    if (idx === -1) continue;
-    value = (value << 5) | idx;
-    bits += 5;
-    if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 255);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(bytes);
-}
-
-export function generateTotpSecret(): string {
-  return base32Encode(crypto.randomBytes(20));
-}
-
-export function generateTotpCode(
-  secret: string,
-  timestampMs: number = Date.now(),
-  periodSeconds = 30
-): string {
-  const counter = Math.floor(timestampMs / 1000 / periodSeconds);
-  const counterBuf = Buffer.alloc(8);
-  counterBuf.writeBigUInt64BE(BigInt(counter));
-
-  const hmac = crypto
-    .createHmac("sha1", base32Decode(secret))
-    .update(counterBuf)
-    .digest();
-
-  const offset = hmac[hmac.length - 1] & 0x0f;
-  const code =
-    ((hmac[offset] & 0x7f) << 24) |
-    ((hmac[offset + 1] & 0xff) << 16) |
-    ((hmac[offset + 2] & 0xff) << 8) |
-    (hmac[offset + 3] & 0xff);
-
-  return String(code % 1_000_000).padStart(6, "0");
-}
-
-export function verifyTotpCode(
-  secret: string,
-  candidate: string,
-  timestampMs: number = Date.now(),
-  windowSteps = 1
-): boolean {
-  const normalized = candidate.trim();
-  if (!/^\d{6}$/.test(normalized)) return false;
-
-  for (let step = -windowSteps; step <= windowSteps; step++) {
-    const expected = generateTotpCode(secret, timestampMs + step * 30_000);
-    if (
-      crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(normalized))
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-export function buildTotpUri(accountName: string, secret: string): string {
-  const issuer = encodeURIComponent("Portal Ujian Sekolah");
-  const label = encodeURIComponent(`Portal Ujian Sekolah:${accountName}`);
-  return `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
 }
 
 export function isSameOriginRequest(request: Request): boolean {

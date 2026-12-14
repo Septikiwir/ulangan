@@ -23,11 +23,10 @@ Seluruh modul logika inti dan API ditulis mengikuti siklus **Red -> Green -> Ref
 - Mengizinkan URL valid sesuai `allowed_domains` (termasuk subdomain yang cocok, menolak suffix domain palsu seperti `evil-docs.google.com`).
 - Mendeteksi dan menolak IP privat, loopback, link-local, dan hostname internal (`127.0.0.1`, `localhost`, `10.x`, `172.16.x`, `192.168.x`, `169.254.169.254`, `::1`) untuk mencegah SSRF.
 
-### C. Auth, Session, Rate Limit & MFA (`src/lib/auth.test.ts`)
+### C. Auth, Session & Rate Limit (`src/lib/auth.test.ts`)
 - Hash & verifikasi password `bcryptjs` (hash tidak pernah sama dengan plaintext).
 - Token sesi disimpan ter-hash (`SHA-256`) dan sesi expired ditolak.
 - Rate limit mengunci login setelah 5 kegagalan beruntun dalam window 15 menit.
-- TOTP MFA memverifikasi kode valid dan menolak kode salah/kedaluwarsa.
 - Password reset token satu kali pakai ditolak pada penggunaan kedua.
 
 ### D. Core API & Database Transactions (`src/tests/api-integration.test.ts`)
