@@ -10,7 +10,6 @@ import {
 import {
   createExamRecord,
   applyExamOverride,
-  duplicateExamRecord,
   bulkUpdateExams,
   deleteClassGuarded,
   importClassesFromCsvText,
@@ -164,15 +163,6 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
       .from(accessLogs)
       .where(eq(accessLogs.examId, scheduled.id));
     expect(logs.map((l) => l.result)).toEqual(["DENIED", "GRANTED"]);
-  });
-
-  it("duplicates an exam cleanly as DRAFT with a distinct publicId", async () => {
-    const [existing] = await db.select().from(exams).limit(1);
-    const copy = await duplicateExamRecord(db, operatorId, existing.id);
-    expect(copy.id).not.toBe(existing.id);
-    expect(copy.publicId).not.toBe(existing.publicId);
-    expect(copy.publicationStatus).toBe("DRAFT");
-    expect(copy.name).toContain("Salinan");
   });
 
   it("supports bulk manual open/close and prevents deleting classes with active schedules", async () => {

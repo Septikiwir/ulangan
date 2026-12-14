@@ -73,7 +73,6 @@ export default async function PublicExamDetailPage({
 
         <p className="mt-4 text-xs font-semibold text-[#C7B9BD]">
           {exam.subjectName} ({exam.subjectCode})
-          {exam.platformName ? ` • ${exam.platformName}` : ""}
         </p>
         <h1 className="mt-1 text-2xl font-extrabold leading-snug text-white">
           {exam.name}

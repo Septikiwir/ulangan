@@ -50,7 +50,6 @@ export interface BootstrapPayload {
     name: string;
     logoUrl: string;
     defaultTimezone: string;
-    studentAuthEnabled: boolean;
   };
   activeAcademicYear: { id: number; name: string } | null;
   activeSemester: { id: number; name: string } | null;
@@ -73,7 +72,6 @@ interface PublicExam {
   subjectCode: string;
   subjectIcon: string | null;
   description: string | null;
-  platformName: string | null;
   startAt: string;
   endAt: string;
   timezone: string;
@@ -1300,9 +1298,6 @@ export function StudentPortalClient({
                                 <div className="min-w-0">
                                   <p className="text-xs font-bold text-[#5B524B]">
                                     {exam.subjectName}
-                                    {exam.platformName
-                                      ? ` • ${exam.platformName}`
-                                      : ""}
                                   </p>
                                   <h3 className="text-base font-extrabold leading-snug text-[#24181C]">
                                     {exam.name}

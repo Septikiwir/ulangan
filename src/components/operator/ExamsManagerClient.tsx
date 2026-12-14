@@ -45,7 +45,6 @@ interface ExamRow {
   semesterId: number;
   semesterName: string;
   description: string | null;
-  platformName: string | null;
   targetUrl: string;
   startAt: string;
   endAt: string;
@@ -260,7 +259,6 @@ export function ExamsManagerClient() {
         isPostponed: formPostponed,
       };
       if (!editingId) {
-        payload.platformName = null;
         payload.accessMode = "AUTO";
       }
 

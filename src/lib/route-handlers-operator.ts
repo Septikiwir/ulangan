@@ -23,7 +23,6 @@ import {
   createAnnouncementRecord,
   createExamRecord,
   deleteClassGuarded,
-  duplicateExamRecord,
   getOperatorDashboardMetrics,
   importClassesFromCsvText,
   importClassesFromExcelBuffer,
@@ -398,7 +397,6 @@ const examCreateSchema = z.object({
   subjectId: z.number().int().positive(),
   semesterId: z.number().int().positive(),
   description: z.string().max(1000).optional().nullable(),
-  platformName: z.string().max(80).optional().nullable(),
   targetUrl: z.string().trim().min(1),
   startAt: z.string().datetime(),
   endAt: z.string().datetime(),
@@ -479,24 +477,6 @@ export async function handleOperatorExamUpdate(
   } catch (err) {
     return jsonNoStore(
       { error: err instanceof Error ? err.message : "Gagal memperbarui ujian." },
-      400
-    );
-  }
-}
-
-export async function handleOperatorExamDuplicate(
-  request: Request,
-  examId: number,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-  try {
-    const copy = await duplicateExamRecord(db, auth.session.user.id, examId);
-    return jsonNoStore({ exam: copy }, 201);
-  } catch (err) {
-    return jsonNoStore(
-      { error: err instanceof Error ? err.message : "Gagal menduplikasi ujian." },
       400
     );
   }
@@ -804,7 +784,6 @@ export async function handleOperatorSettingsUpdate(
     schoolLogoUrl: z.string().trim().min(1).max(255).optional(),
     defaultTimezone: z.string().trim().min(1).max(60).optional(),
     defaultOverrideExpiryMinutes: z.number().int().min(5).max(1440).optional(),
-    studentAuthEnabled: z.boolean().optional(),
   });
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
