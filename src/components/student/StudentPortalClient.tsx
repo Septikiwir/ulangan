@@ -1260,6 +1260,13 @@ export function StudentPortalClient({
                       {exams.map((exam, idx) => {
                         const isOpen = exam.effectiveStatus === "OPEN";
                         const isScheduled = exam.effectiveStatus === "SCHEDULED";
+                        const isEnded =
+                          exam.effectiveStatus === "CLOSED" &&
+                          exam.reasonCode === "ENDED";
+                        const isFrozen =
+                          isScheduled ||
+                          exam.effectiveStatus === "POSTPONED" ||
+                          (exam.effectiveStatus === "CLOSED" && !isEnded);
                         const canEnter = exam.accessible && isConnectionHealthy;
                         const targetHref = `/exam/${encodeURIComponent(
                           exam.publicId
@@ -1273,7 +1280,9 @@ export function StudentPortalClient({
                               "rounded-[28px] p-4 sm:p-5 transition-colors",
                               isOpen
                                 ? "bg-[#FAF9F6] ring-2 ring-[#C2E14A]"
-                                : "bg-[#FAF9F6]"
+                                : "bg-[#FAF9F6]",
+                              isFrozen && "exam-card-frozen",
+                              isEnded && "exam-card-burned"
                             )}
                           >
                             <div className="flex items-start justify-between gap-3">
@@ -1316,7 +1325,7 @@ export function StudentPortalClient({
                                 </div>
                               </div>
 
-                              <StatusBadge status={exam.effectiveStatus} />
+                              <StatusBadge status={exam.effectiveStatus} reasonCode={exam.reasonCode} />
                             </div>
 
                             {exam.description && (
@@ -1370,12 +1379,14 @@ export function StudentPortalClient({
                                   {!isConnectionHealthy
                                     ? "Menunggu Koneksi Tersambung..."
                                     : isScheduled
-                                      ? "Belum Dibuka"
+                                      ? "Belum Mulai"
                                       : exam.effectiveStatus === "POSTPONED"
-                                        ? "Ujian Ditunda"
+                                        ? "Ditunda"
                                         : exam.effectiveStatus === "CANCELLED"
-                                          ? "Ujian Dibatalkan"
-                                          : "Akses Ditutup"}
+                                          ? "Dibatalkan"
+                                          : isEnded
+                                            ? "Sudah Selesai"
+                                            : "Ditutup"}
                                 </button>
                               )}
                               <Link
