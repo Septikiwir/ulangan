@@ -54,15 +54,6 @@ export interface BootstrapPayload {
   activeAcademicYear: { id: number; name: string } | null;
   activeSemester: { id: number; name: string } | null;
   classes: Array<{ id: number; name: string; gradeLevel: string }>;
-  globalAnnouncements: Array<{
-    id: number;
-    title: string;
-    content: string;
-    priority: "INFO" | "WARNING" | "EMERGENCY";
-    audienceType: string;
-    publishAt: string;
-    expireAt: string | null;
-  }>;
 }
 
 interface PublicExam {
@@ -407,7 +398,7 @@ export function StudentPortalClient({
     };
   }, [bootstrap.classes, savedClassId]);
 
-  // Fetch class exams & announcements with timeout + abort
+  // Fetch class exams with timeout + abort
   const activeFetchRef = useRef<AbortController | null>(null);
   const fetchClassSchedule = useCallback(
     async (classId: number, currentFilter: "today" | "tomorrow" | "all") => {

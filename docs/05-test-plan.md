@@ -36,7 +36,6 @@ Seluruh modul logika inti dan API ditulis mengikuti siklus **Red -> Green -> Ref
 - Publikasi, duplikasi, arsip, override manual (`FORCE_OPEN` / `FORCE_CLOSE` / `AUTO`), dan pencatatan `audit_logs`.
 - Endpoint `/api/public/exams` tidak pernah membocorkan `target_url` pada JSON response.
 - Endpoint `/exam/[publicId]/access` memvalidasi status real-time, menolak saat ditutup/draft/arsip (`403` + `access_logs` `DENIED`), dan mengembalikan `302` + `Cache-Control: no-store` + `access_logs` `GRANTED` saat dibuka.
-- Pengumuman bertarget (`ALL`, `GRADE`, `CLASS`) & prioritas (`INFO`, `WARNING`, `EMERGENCY`).
 - Proteksi endpoint `/api/operator/*` tanpa cookie sesi (`401`) dan proteksi CSRF Origin mismatch (`403`).
 
 ## 3. E2E & Exam Browser Verification (Python Playwright + `webapp-testing`)

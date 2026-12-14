@@ -11,8 +11,7 @@
    - Pada halaman utama, cari atau ketuk tombol kelas Anda (misalnya **VIII B**).
    - Pilihan kelas akan tersimpan otomatis di perangkat Anda sehingga pada kunjungan berikutnya daftar ujian kelas Anda langsung muncul.
    - Jika salah memilih kelas, tekan tombol **Ganti Kelas**.
-3. **Membaca Pengumuman & Memantau Jadwal**
-   - Perhatikan kotak **Pengumuman** di bagian atas (terutama label *Peringatan* atau *Darurat*).
+3. **Memantau Jadwal**
    - Gunakan filter **Hari ini**, **Besok**, atau **Semua jadwal** untuk melihat mata pelajaran Anda.
    - Jam resmi yang ditampilkan di pojok atas adalah **waktu server (WIB)**, bukan jam perangkat pribadi.
 4. **Masuk ke Ujian**
@@ -39,7 +38,6 @@
    - Pada halaman **Dashboard** maupun **Jadwal Ujian**, gunakan tombol **Buka** (`FORCE_OPEN`), **Tutup** (`FORCE_CLOSE`), atau **Auto** langsung dari baris ujian.
    - Untuk aksi pada banyak jadwal sekaligus, centang kotak pilihan lalu pilih aksi massal dan konfirmasi pada dialog yang muncul.
    - Mode `FORCE_OPEN` memiliki batas waktu kedaluwarsa otomatis (default 180 menit, dapat diubah di Pengaturan) agar akses tidak dibiarkan terbuka tanpa sengaja.
-5. **Mengelola Pengumuman, Statistik & Audit Log**
-   - Menu **Pengumuman** mendukung pengiriman pesan prioritas *Informasi*, *Peringatan*, atau *Darurat* ke semua siswa, tingkatan tertentu, atau kelas tertentu.
+5. **Mengelola Statistik & Audit Log**
    - Menu **Statistik** menampilkan jumlah klik redirect (bukan jumlah siswa unik).
    - Menu **Activity Log** mencatat seluruh riwayat aksi operator untuk keperluan audit.

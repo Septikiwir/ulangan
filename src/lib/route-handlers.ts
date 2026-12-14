@@ -32,7 +32,7 @@ import {
   authorizeAndLogExamAccess,
   getBootstrapData,
   getPublicExamDetail,
-  getPublicExamsAndAnnouncements,
+  getPublicExams,
 } from "@/services/public-portal";
 import { applyExamOverride } from "@/services/operator";
 
@@ -148,7 +148,7 @@ export async function handlePublicExams(request: Request, db: AppDatabase) {
   const filter =
     filterParam === "tomorrow" || filterParam === "all" ? filterParam : "today";
 
-  const result = await getPublicExamsAndAnnouncements(db, {
+  const result = await getPublicExams(db, {
     classId,
     filter,
   });

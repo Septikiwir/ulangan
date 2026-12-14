@@ -4,7 +4,7 @@ import type { AppDatabase } from "@/db";
 import { ensureSeedData } from "./seed";
 import {
   getBootstrapData,
-  getPublicExamsAndAnnouncements,
+  getPublicExams,
   authorizeAndLogExamAccess,
 } from "./public-portal";
 import {
@@ -13,7 +13,6 @@ import {
   bulkUpdateExams,
   deleteClassGuarded,
   importClassesFromCsvText,
-  createAnnouncementRecord,
   getOperatorDashboardMetrics,
 } from "./operator";
 import {
@@ -53,7 +52,7 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     const boot = await getBootstrapData(db);
     expect(boot.classes.length).toBeGreaterThanOrEqual(9);
 
-    const data = await getPublicExamsAndAnnouncements(db, {
+    const data = await getPublicExams(db, {
       classId: class7aId,
       filter: "all",
     });
@@ -195,7 +194,7 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     expect(delResult.status).toBe(409);
   });
 
-  it("imports classes from CSV text and targets announcements by grade or class", async () => {
+  it("imports classes from CSV text", async () => {
     const csvRes = await importClassesFromCsvText(
       db,
       operatorId,
@@ -203,32 +202,6 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     );
     expect(csvRes.created).toBe(2);
     expect(csvRes.skipped).toBe(1);
-
-    await createAnnouncementRecord(db, operatorId, {
-      title: "Darurat Kelas VII A",
-      content: "Gunakan link cadangan.",
-      priority: "EMERGENCY",
-      audienceType: "CLASS",
-      targetClassIds: [class7aId],
-      targetGradeLevels: [],
-      isActive: true,
-    });
-
-    const view7a = await getPublicExamsAndAnnouncements(db, {
-      classId: class7aId,
-      filter: "all",
-    });
-    const view7b = await getPublicExamsAndAnnouncements(db, {
-      classId: class7bId,
-      filter: "all",
-    });
-
-    expect(view7a.announcements.some((a) => a.title === "Darurat Kelas VII A")).toBe(
-      true
-    );
-    expect(view7b.announcements.some((a) => a.title === "Darurat Kelas VII A")).toBe(
-      false
-    );
 
     const metrics = await getOperatorDashboardMetrics(db);
     expect(metrics.totalActiveClasses).toBeGreaterThanOrEqual(11);

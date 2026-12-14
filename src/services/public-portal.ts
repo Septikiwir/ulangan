@@ -1,11 +1,9 @@
-import { and, asc, desc, eq, inArray, isNull, lte, or, gt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import {
   academicYears,
   accessLogs,
   allowedDomains,
-  announcements,
-  announcementTargets,
   classes,
   examClasses,
   exams,
@@ -43,22 +41,6 @@ export interface PublicExamItem {
   reasonCode: AccessReasonCode;
 }
 
-export interface PublicAnnouncementItem {
-  id: number;
-  title: string;
-  content: string;
-  priority: "INFO" | "WARNING" | "EMERGENCY";
-  audienceType: string;
-  publishAt: string;
-  expireAt: string | null;
-}
-
-const PRIORITY_RANK: Record<string, number> = {
-  EMERGENCY: 0,
-  WARNING: 1,
-  INFO: 2,
-};
-
 interface CachedScheduleData {
   classRow: { id: number; name: string; gradeLevel: string } | null;
   rawExams: Array<{
@@ -78,7 +60,6 @@ interface CachedScheduleData {
     subjectCode: string;
     subjectIcon: string | null;
   }>;
-  matchedAnns: PublicAnnouncementItem[];
 }
 
 interface LiveExamLookup {
@@ -214,31 +195,6 @@ async function loadBootstrapFromDb(db: AppDatabase, nowUtc: Date) {
     return g !== 0 ? g : a.name.localeCompare(b.name, "id");
   });
 
-  const globalAnnouncements = await db
-    .select({
-      id: announcements.id,
-      title: announcements.title,
-      content: announcements.content,
-      priority: announcements.priority,
-      audienceType: announcements.audienceType,
-      publishAt: announcements.publishAt,
-      expireAt: announcements.expireAt,
-    })
-    .from(announcements)
-    .where(
-      and(
-        eq(announcements.isActive, true),
-        eq(announcements.audienceType, "ALL"),
-        lte(announcements.publishAt, nowUtc),
-        or(isNull(announcements.expireAt), gt(announcements.expireAt, nowUtc))
-      )
-    )
-    .orderBy(desc(announcements.publishAt));
-
-  globalAnnouncements.sort(
-    (a, b) => (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9)
-  );
-
   return {
     serverTime: nowUtc.toISOString(),
     school: {
@@ -253,15 +209,6 @@ async function loadBootstrapFromDb(db: AppDatabase, nowUtc: Date) {
       ? { id: activeSemester.id, name: activeSemester.name }
       : null,
     classes: classRows,
-    globalAnnouncements: globalAnnouncements.map((a) => ({
-      id: a.id,
-      title: a.title,
-      content: a.content,
-      priority: a.priority as "INFO" | "WARNING" | "EMERGENCY",
-      audienceType: a.audienceType,
-      publishAt: a.publishAt.toISOString(),
-      expireAt: a.expireAt ? a.expireAt.toISOString() : null,
-    })),
   };
 }
 
@@ -305,7 +252,7 @@ async function loadClassScheduleRaw(
     .limit(1);
 
   if (!classRow) {
-    return { classRow: null, rawExams: [], matchedAnns: [] };
+    return { classRow: null, rawExams: [] };
   }
 
   // Strictly omit targetUrl from public listing query
@@ -338,69 +285,10 @@ async function loadClassScheduleRaw(
       )
     );
 
-  const activeAnns = await db
-    .select()
-    .from(announcements)
-    .where(
-      and(
-        eq(announcements.isActive, true),
-        lte(announcements.publishAt, nowUtc),
-        or(isNull(announcements.expireAt), gt(announcements.expireAt, nowUtc))
-      )
-    )
-    .orderBy(desc(announcements.publishAt));
-
-  const annIds = activeAnns.map((a) => a.id);
-  const targetRows =
-    annIds.length > 0
-      ? await db
-          .select()
-          .from(announcementTargets)
-          .where(inArray(announcementTargets.announcementId, annIds))
-      : [];
-
-  const targetsByAnn = new Map<
-    number,
-    Array<{ gradeLevel: string | null; classId: number | null }>
-  >();
-  for (const t of targetRows) {
-    const arr = targetsByAnn.get(t.announcementId) ?? [];
-    arr.push({ gradeLevel: t.gradeLevel, classId: t.classId });
-    targetsByAnn.set(t.announcementId, arr);
-  }
-
-  const matchedAnns = activeAnns
-    .filter((a) => {
-      if (a.audienceType === "ALL") return true;
-      const targets = targetsByAnn.get(a.id) ?? [];
-      if (a.audienceType === "GRADE") {
-        return targets.some((t) => t.gradeLevel === classRow.gradeLevel);
-      }
-      if (a.audienceType === "CLASS") {
-        return targets.some((t) => t.classId === classRow.id);
-      }
-      return false;
-    })
-    .sort((a, b) => {
-      const pDiff =
-        (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9);
-      if (pDiff !== 0) return pDiff;
-      return b.publishAt.getTime() - a.publishAt.getTime();
-    })
-    .map((a) => ({
-      id: a.id,
-      title: a.title,
-      content: a.content,
-      priority: a.priority as "INFO" | "WARNING" | "EMERGENCY",
-      audienceType: a.audienceType,
-      publishAt: a.publishAt.toISOString(),
-      expireAt: a.expireAt ? a.expireAt.toISOString() : null,
-    }));
-
-  return { classRow, rawExams, matchedAnns };
+  return { classRow, rawExams };
 }
 
-export async function getPublicExamsAndAnnouncements(
+export async function getPublicExams(
   db: AppDatabase,
   opts: {
     classId: number;
@@ -411,13 +299,12 @@ export async function getPublicExamsAndAnnouncements(
   serverTime: string;
   selectedClass: { id: number; name: string; gradeLevel: string } | null;
   exams: PublicExamItem[];
-  announcements: PublicAnnouncementItem[];
 }> {
   const nowUtc = opts.nowUtc ?? new Date();
   const filter = opts.filter ?? "today";
 
   const bundle = getCacheBundle(db);
-  const { classRow, rawExams, matchedAnns } =
+  const { classRow, rawExams } =
     await bundle.classSchedule.getOrLoad(opts.classId, () =>
       loadClassScheduleRaw(db, opts.classId, nowUtc)
     );
@@ -427,7 +314,6 @@ export async function getPublicExamsAndAnnouncements(
       serverTime: nowUtc.toISOString(),
       selectedClass: null,
       exams: [],
-      announcements: [],
     };
   }
 
@@ -493,7 +379,6 @@ export async function getPublicExamsAndAnnouncements(
     serverTime: nowUtc.toISOString(),
     selectedClass: classRow,
     exams: publicExams,
-    announcements: matchedAnns,
   };
 }
 

@@ -9,8 +9,6 @@ import {
   subjects,
   exams,
   examClasses,
-  announcements,
-  announcementTargets,
   allowedDomains,
   systemSettings,
 } from "@/db/schema";
@@ -298,38 +296,4 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
     }
   }
 
-  // 8. Synthetic Announcements
-  const [{ count: annCount }] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(announcements);
-
-  if (annCount === 0) {
-    await db.insert(announcements).values({
-      title: "Tata Tertib Akses Portal Ujian",
-      content:
-        "Pastikan kelas yang Anda pilih sudah sesuai sebelum menekan tombol Masuk Ujian. Jangan menutup aplikasi Exam Browser selama pengerjaan berlangsung.",
-      priority: "INFO",
-      audienceType: "ALL",
-      isActive: true,
-      createdBy: operatorId,
-    });
-
-    const [gradeWarning] = await db
-      .insert(announcements)
-      .values({
-        title: "Informasi Paket Soal Kelas VIII",
-        content:
-          "Kelas VIII A dan VIII B/C menggunakan tautan paket soal berbeda. Pastikan Anda memilih kelas Anda masing-masing.",
-        priority: "WARNING",
-        audienceType: "GRADE",
-        isActive: true,
-        createdBy: operatorId,
-      })
-      .returning({ id: announcements.id });
-
-    await db.insert(announcementTargets).values({
-      announcementId: gradeWarning.id,
-      gradeLevel: "VIII",
-    });
-  }
 }

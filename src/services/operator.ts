@@ -6,8 +6,6 @@ import {
   academicYears,
   accessLogs,
   allowedDomains,
-  announcements,
-  announcementTargets,
   auditLogs,
   classes,
   examClasses,
@@ -796,71 +794,6 @@ export async function importClassesFromExcelBuffer(
     rows.push({ name: col1, gradeLevel: col2 });
   });
   return upsertImportedClasses(db, operatorId, rows, academicYearId);
-}
-
-export async function createAnnouncementRecord(
-  db: AppDatabase,
-  operatorId: number,
-  input: {
-    title: string;
-    content: string;
-    priority: "INFO" | "WARNING" | "EMERGENCY";
-    audienceType: "ALL" | "GRADE" | "CLASS";
-    publishAt?: Date;
-    expireAt?: Date | null;
-    isActive?: boolean;
-    targetGradeLevels?: string[];
-    targetClassIds?: number[];
-  }
-) {
-  const created = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(announcements)
-      .values({
-        title: input.title.trim(),
-        content: input.content.trim(),
-        priority: input.priority,
-        audienceType: input.audienceType,
-        publishAt: input.publishAt ?? new Date(),
-        expireAt: input.expireAt ?? null,
-        isActive: input.isActive ?? true,
-        createdBy: operatorId,
-      })
-      .returning();
-
-    if (input.audienceType === "GRADE" && input.targetGradeLevels?.length) {
-      await tx.insert(announcementTargets).values(
-        [...new Set(input.targetGradeLevels)].map((gradeLevel) => ({
-          announcementId: row.id,
-          gradeLevel,
-        }))
-      );
-    } else if (input.audienceType === "CLASS" && input.targetClassIds?.length) {
-      await tx.insert(announcementTargets).values(
-        [...new Set(input.targetClassIds)].map((classId) => ({
-          announcementId: row.id,
-          classId,
-        }))
-      );
-    }
-
-    await writeAuditLog(tx, {
-      userId: operatorId,
-      action: "ANNOUNCEMENT_CREATE",
-      entityType: "announcement",
-      entityId: row.id,
-      newValue: { title: row.title, priority: row.priority, audienceType: row.audienceType },
-    });
-
-    return row;
-  });
-
-  broadcastPortalEvent({
-    type: "announcement_updated",
-    classIds: input.targetClassIds,
-  });
-
-  return created;
 }
 
 export async function getOperatorDashboardMetrics(

@@ -5,8 +5,6 @@ import {
   academicYears,
   accessLogs,
   allowedDomains,
-  announcements,
-  announcementTargets,
   auditLogs,
   classes,
   exams,
@@ -20,7 +18,6 @@ import { compareGradeLevels } from "@/lib/scheduling";
 import { writeAuditLog } from "@/services/audit";
 import {
   bulkUpdateExams,
-  createAnnouncementRecord,
   createExamRecord,
   deleteClassGuarded,
   getOperatorDashboardMetrics,
@@ -501,144 +498,6 @@ export async function handleOperatorExamsBulk(
   }
   const result = await bulkUpdateExams(db, auth.session.user.id, parsed.data);
   return jsonNoStore(result, 200);
-}
-
-// ---------- Announcements ----------
-
-export async function handleOperatorAnnouncementsList(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const rows = await db
-    .select()
-    .from(announcements)
-    .orderBy(desc(announcements.createdAt));
-
-  const targets = await db.select().from(announcementTargets);
-  const byAnn = new Map<
-    number,
-    { gradeLevels: string[]; classIds: number[] }
-  >();
-  for (const t of targets) {
-    const cur = byAnn.get(t.announcementId) ?? { gradeLevels: [], classIds: [] };
-    if (t.gradeLevel) cur.gradeLevels.push(t.gradeLevel);
-    if (t.classId) cur.classIds.push(t.classId);
-    byAnn.set(t.announcementId, cur);
-  }
-
-  return jsonNoStore({
-    announcements: rows.map((r) => ({
-      ...r,
-      publishAt: r.publishAt.toISOString(),
-      expireAt: r.expireAt?.toISOString() ?? null,
-      createdAt: r.createdAt.toISOString(),
-      targetGradeLevels: byAnn.get(r.id)?.gradeLevels ?? [],
-      targetClassIds: byAnn.get(r.id)?.classIds ?? [],
-    })),
-  });
-}
-
-export async function handleOperatorAnnouncementCreate(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const schema = z.object({
-    title: z.string().trim().min(1).max(160),
-    content: z.string().trim().min(1).max(1500),
-    priority: z.enum(["INFO", "WARNING", "EMERGENCY"]),
-    audienceType: z.enum(["ALL", "GRADE", "CLASS"]),
-    publishAt: z.string().datetime().optional(),
-    expireAt: z.string().datetime().optional().nullable(),
-    isActive: z.boolean().optional(),
-    targetGradeLevels: z.array(z.string()).optional(),
-    targetClassIds: z.array(z.number().int().positive()).optional(),
-  });
-  const body = await request.json().catch(() => null);
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return jsonNoStore({ error: "Data pengumuman tidak valid." }, 400);
-  }
-
-  const created = await createAnnouncementRecord(db, auth.session.user.id, {
-    ...parsed.data,
-    publishAt: parsed.data.publishAt ? new Date(parsed.data.publishAt) : undefined,
-    expireAt: parsed.data.expireAt ? new Date(parsed.data.expireAt) : null,
-  });
-  return jsonNoStore({ announcement: created }, 201);
-}
-
-export async function handleOperatorAnnouncementUpdate(
-  request: Request,
-  announcementId: number,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const body = await request.json().catch(() => null);
-  const [existing] = await db
-    .select()
-    .from(announcements)
-    .where(eq(announcements.id, announcementId))
-    .limit(1);
-  if (!existing) {
-    return jsonNoStore({ error: "Pengumuman tidak ditemukan." }, 404);
-  }
-
-  const [updated] = await db
-    .update(announcements)
-    .set({
-      title: typeof body?.title === "string" ? body.title.trim() : existing.title,
-      content:
-        typeof body?.content === "string" ? body.content.trim() : existing.content,
-      priority:
-        body?.priority === "INFO" ||
-        body?.priority === "WARNING" ||
-        body?.priority === "EMERGENCY"
-          ? body.priority
-          : existing.priority,
-      isActive:
-        typeof body?.isActive === "boolean" ? body.isActive : existing.isActive,
-      updatedAt: new Date(),
-    })
-    .where(eq(announcements.id, announcementId))
-    .returning();
-
-  await writeAuditLog(db, {
-    userId: auth.session.user.id,
-    action: "ANNOUNCEMENT_UPDATE",
-    entityType: "announcement",
-    entityId: announcementId,
-    previousValue: { isActive: existing.isActive, priority: existing.priority },
-    newValue: { isActive: updated.isActive, priority: updated.priority },
-  });
-  broadcastPortalEvent({ type: "announcement_updated" });
-  return jsonNoStore({ announcement: updated }, 200);
-}
-
-export async function handleOperatorAnnouncementDelete(
-  request: Request,
-  announcementId: number,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  await db.delete(announcements).where(eq(announcements.id, announcementId));
-  await writeAuditLog(db, {
-    userId: auth.session.user.id,
-    action: "ANNOUNCEMENT_DELETE",
-    entityType: "announcement",
-    entityId: announcementId,
-  });
-  broadcastPortalEvent({ type: "announcement_updated" });
-  return jsonNoStore({ ok: true }, 200);
 }
 
 // ---------- Analytics & Audit Logs ----------
