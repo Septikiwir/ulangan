@@ -38,6 +38,6 @@
    - Pada halaman **Dashboard** maupun **Jadwal Ujian**, gunakan tombol **Buka** (`FORCE_OPEN`), **Tutup** (`FORCE_CLOSE`), atau **Auto** langsung dari baris ujian.
    - Untuk aksi pada banyak jadwal sekaligus, centang kotak pilihan lalu pilih aksi massal dan konfirmasi pada dialog yang muncul.
    - Mode `FORCE_OPEN` memiliki batas waktu kedaluwarsa otomatis (default 180 menit, dapat diubah di Pengaturan) agar akses tidak dibiarkan terbuka tanpa sengaja.
-5. **Mengelola Statistik & Audit Log**
+5. **Mengelola Statistik**
    - Menu **Statistik** menampilkan jumlah klik redirect (bukan jumlah siswa unik).
-   - Menu **Activity Log** mencatat seluruh riwayat aksi operator untuk keperluan audit.
+   - Aksi operator yang penting dicatat otomatis sebagai audit internal untuk keperluan forensik; catatan ini tidak ditampilkan melalui menu atau API baca.

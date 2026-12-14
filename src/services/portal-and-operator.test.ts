@@ -205,6 +205,5 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
 
     const metrics = await getOperatorDashboardMetrics(db);
     expect(metrics.totalActiveClasses).toBeGreaterThanOrEqual(11);
-    expect(metrics.recentAuditLogs.length).toBeLessThanOrEqual(8);
   });
 });

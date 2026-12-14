@@ -25,7 +25,7 @@
    - Sampaikan instruksi terbaru kepada siswa yang mengalami kendala melalui kanal komunikasi sekolah.
 4. **Setelah Sesi Selesai**:
    - Pastikan akses sudah berstatus `Ditutup` (atau kembalikan ke `AUTO` bila sebelumnya menggunakan `FORCE_OPEN`).
-   - Periksa **Statistik** dan **Activity Log** untuk evaluasi operasional.
+   - Periksa **Statistik** untuk evaluasi operasional.
 
 ---
 
