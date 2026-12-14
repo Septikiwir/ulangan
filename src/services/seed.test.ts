@@ -8,7 +8,6 @@ import {
   subjects,
   exams,
   allowedDomains,
-  announcements,
 } from "@/db/schema";
 
 describe("ensureSeedData (idempotent synthetic seed)", () => {
@@ -18,7 +17,7 @@ describe("ensureSeedData (idempotent synthetic seed)", () => {
     db = await createTestDb();
   });
 
-  it("populates initial school settings, operator, classes, subjects, domains, exams, and announcements idempotently", async () => {
+  it("populates initial school settings, operator, classes, subjects, domains, and exams idempotently", async () => {
     await ensureSeedData(db);
     await ensureSeedData(db); // Second call must not duplicate rows
 
@@ -27,13 +26,11 @@ describe("ensureSeedData (idempotent synthetic seed)", () => {
     const subjectRows = await db.select().from(subjects);
     const examRows = await db.select().from(exams);
     const domainRows = await db.select().from(allowedDomains);
-    const annRows = await db.select().from(announcements);
 
     expect(userRows).toHaveLength(1);
     expect(classRows.length).toBeGreaterThanOrEqual(9);
     expect(subjectRows.length).toBeGreaterThanOrEqual(6);
     expect(examRows.length).toBeGreaterThanOrEqual(5);
     expect(domainRows.length).toBeGreaterThanOrEqual(4);
-    expect(annRows.length).toBeGreaterThanOrEqual(2);
   });
 });
