@@ -49,7 +49,6 @@ export async function createExamRecord(
     subjectId: number;
     semesterId: number;
     description?: string | null;
-    platformName?: string | null;
     targetUrl: string;
     startAt: Date;
     endAt: Date;
@@ -93,7 +92,6 @@ export async function createExamRecord(
         subjectId: input.subjectId,
         semesterId: input.semesterId,
         description: input.description?.trim() || null,
-        platformName: input.platformName?.trim() || null,
         targetUrl: urlCheck.normalizedUrl,
         startAt: input.startAt,
         endAt: input.endAt,
@@ -148,7 +146,6 @@ export async function updateExamRecord(
     subjectId?: number;
     semesterId?: number;
     description?: string | null;
-    platformName?: string | null;
     targetUrl?: string;
     startAt?: Date;
     endAt?: Date;
@@ -212,10 +209,6 @@ export async function updateExamRecord(
           input.description !== undefined
             ? input.description?.trim() || null
             : existing.description,
-        platformName:
-          input.platformName !== undefined
-            ? input.platformName?.trim() || null
-            : existing.platformName,
         targetUrl: normalizedUrl,
         startAt: nextStart,
         endAt: nextEnd,
@@ -363,73 +356,6 @@ export async function applyExamOverride(
   });
 
   return updated;
-}
-
-export async function duplicateExamRecord(
-  db: AppDatabase,
-  operatorId: number,
-  examId: number
-) {
-  const [source] = await db
-    .select()
-    .from(exams)
-    .where(eq(exams.id, examId))
-    .limit(1);
-
-  if (!source) {
-    throw new Error("Jadwal ujian sumber tidak ditemukan.");
-  }
-
-  const assignedClasses = await db
-    .select({ classId: examClasses.classId })
-    .from(examClasses)
-    .where(eq(examClasses.examId, examId));
-
-  const created = await db.transaction(async (tx) => {
-    const [copy] = await tx
-      .insert(exams)
-      .values({
-        publicId: generateExamPublicId(),
-        name: `${source.name} (Salinan)`,
-        subjectId: source.subjectId,
-        semesterId: source.semesterId,
-        description: source.description,
-        platformName: source.platformName,
-        targetUrl: source.targetUrl,
-        startAt: source.startAt,
-        endAt: source.endAt,
-        timezone: source.timezone,
-        publicationStatus: "DRAFT",
-        accessMode: "AUTO",
-        overrideExpiresAt: null,
-        isPostponed: false,
-        createdBy: operatorId,
-        updatedBy: operatorId,
-      })
-      .returning();
-
-    if (assignedClasses.length > 0) {
-      await tx.insert(examClasses).values(
-        assignedClasses.map((c) => ({
-          examId: copy.id,
-          classId: c.classId,
-        }))
-      );
-    }
-
-    await writeAuditLog(tx, {
-      userId: operatorId,
-      action: "EXAM_DUPLICATE",
-      entityType: "exam",
-      entityId: copy.id,
-      previousValue: { sourceExamId: source.id },
-      newValue: { name: copy.name, publicationStatus: copy.publicationStatus },
-    });
-
-    return copy;
-  });
-
-  return created;
 }
 
 export async function bulkUpdateExams(
@@ -646,7 +572,6 @@ export async function listOperatorExams(
       semesterId: exam.semesterId,
       semesterName,
       description: exam.description,
-      platformName: exam.platformName,
       targetUrl: exam.targetUrl,
       startAt: exam.startAt.toISOString(),
       endAt: exam.endAt.toISOString(),
