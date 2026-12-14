@@ -15,7 +15,6 @@
 - Portal siswa tanpa wajib login (arsitektur disiapkan agar autentikasi siswa dapat diaktifkan di masa depan).
 - Endpoint redirect server-side terproteksi (`/exam/[publicId]/access`) yang memvalidasi status secara real-time sebelum mengarahkan di tab yang sama tanpa membocorkan `target_url` pada daftar publik.
 - Sinkronisasi status real-time via Server-Sent Events (SSE) + fallback polling ber-jitter/exponential backoff + offline resilience.
-- Manajemen pengumuman bertarget (semua siswa, tingkatan, atau kelas tertentu) dengan prioritas Informasi, Peringatan, dan Darurat.
 - Statistik klik akses, audit log operator, domain allowlist, dan SSRF-safe link checker.
 
 **Di Luar Cakupan Sistem:**
@@ -27,8 +26,8 @@
 
 | Role | Autentikasi | Hak Akses Utama |
 |------|-------------|-----------------|
-| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, opsional TOTP MFA, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, pengumuman, lihat statistik & activity log |
-| **Siswa** (Publik / Guest MVP) | Tidak wajib login | Pilih/ganti kelas (disimpan di `localStorage` perangkat), lihat pengumuman & jadwal kelas, pantau status real-time, klik Masuk Ujian menuju `/exam/[publicId]/access` |
+| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, opsional TOTP MFA, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, lihat statistik & activity log |
+| **Siswa** (Publik / Guest MVP) | Tidak wajib login | Pilih/ganti kelas (disimpan di `localStorage` perangkat), lihat jadwal kelas, pantau status real-time, klik Masuk Ujian menuju `/exam/[publicId]/access` |
 
 ---
 
@@ -36,7 +35,7 @@
 
 ### Sitemap
 - **Student Portal (Publik)**
-  - `/` — Landing Page, pemilihan kelas cepat (atau langsung menampilkan jadwal kelas tersimpan + tombol ganti kelas), pengumuman prioritas tinggi, jam server real-time, daftar jadwal ujian (`Hari ini`, `Besok`, `Semua jadwal`).
+  - `/` — Landing Page, pemilihan kelas cepat (atau langsung menampilkan jadwal kelas tersimpan + tombol ganti kelas), jam server real-time, daftar jadwal ujian (`Hari ini`, `Besok`, `Semua jadwal`).
   - `/exam/[publicId]` — Detail & status ujian (opsional deep-link untuk informasi tambahan dan tombol Masuk Ujian).
   - `/exam/[publicId]/access` — Server-side Redirect Endpoint (validasi status, catat `access_logs`, 302 redirect ke `target_url` atau tampilkan halaman penolakan akses yang jelas).
   - `/status` — Health / status gangguan koneksi & panduan pemulihan.
@@ -47,7 +46,6 @@
   - `/operator/calendar` — Kalender jadwal ujian lintas hari & kelas.
   - `/operator/classes` — Manajemen kelas & rombongan belajar + import CSV/Excel.
   - `/operator/subjects` — Manajemen mata pelajaran dinamis & ikon.
-  - `/operator/announcements` — Manajemen pengumuman bertarget & prioritas.
   - `/operator/analytics` — Statistik akses klik (dengan disclaimer tegas bahwa klik != siswa unik).
   - `/operator/logs` — Activity & Audit Log operator dengan filter entitas dan pencarian.
   - `/operator/settings` — Pengaturan sekolah, tahun ajaran & semester aktif, domain allowlist, default expiry `FORCE_OPEN`, TOTP MFA operator, dan export/backup data.
@@ -57,7 +55,7 @@
 flowchart TD
     A["Siswa buka Portal (/)"] --> B{"Kelas tersimpan di localStorage?"}
     B -- "Tidak" --> C["Pilih Tingkatan & Kelas Aktif"]
-    B -- "Ya" --> D["Sinkron Waktu Server + Muat Jadwal & Pengumuman"]
+    B -- "Ya" --> D["Sinkron Waktu Server + Muat Jadwal"]
     C --> D
     D --> E["Langganan SSE /api/public/events (Fallback Polling + Jitter)"]
     E --> F{"Status Ujian = DIBUKA & Online?"}
@@ -93,7 +91,7 @@ Semua perhitungan menggunakan **Server UTC Timestamp** (`nowUtc`). Antarmuka men
    - **Effective Status**: sesuai status (`DRAFT` tidak tampil ke siswa; `CANCELLED` tampil sebagai `DIBATALKAN`; `ARCHIVED` tidak dapat diakses).
    - **Accessible**: `false`.
 2. Jika `access_mode == 'FORCE_CLOSE'`:
-   - **Effective Status**: `DITUTUP` (atau `DITUNDA` jika ditandai penundaan pada alasan/pengumuman).
+   - **Effective Status**: `DITUTUP` (atau `DITUNDA` jika ditandai penundaan).
    - **Accessible**: `false`.
 3. Jika `access_mode == 'FORCE_OPEN'`:
    - Periksa `override_expires_at`: jika `override_expires_at != null && nowUtc >= override_expires_at`, mode secara efektif kembali ke evaluasi `AUTO` (dan dapat di-normalize oleh server saat dibaca/diakses).
@@ -155,7 +153,7 @@ erDiagram
 |                +---------------+---------------+                  |
 |                                v                                  |
 |  +-------------------------------------------------------------+  |
-|  | Domain Services: Scheduling, Auth, Audit, Announcement, SSE |  |
+|  | Domain Services: Scheduling, Auth, Audit, SSE |  |
 |  +-----------------------------+-------------------------------+  |
 +--------------------------------+----------------------------------+
                                  | Drizzle ORM + Connection Pool
@@ -168,7 +166,7 @@ erDiagram
 
 ### Real-Time & Scaling Strategy (>= 600 Concurrent Students)
 - **Publik Daftar Jadwal**: Tidak pernah menyertakan `target_url`. Respons ringan dengan header `Cache-Control: no-store` untuk status akses terkini, sementara aset statis di-cache agresif.
-- **SSE Event Bus (`/api/public/events`)**: In-process pub-sub pada Node.js yang mengirimkan event ringan (`exam_changed`, `announcement_changed`, `heartbeat`) + `serverTime` ke client.
+- **SSE Event Bus (`/api/public/events`)**: In-process pub-sub pada Node.js yang mengirimkan event ringan (`exam_changed`, `heartbeat`) + `serverTime` ke client.
 - **Reconnect & Thundering Herd Mitigation**: Klien menggunakan jitter acak (`0 - 3000 ms`) + exponential backoff (`1s -> 2s -> 4s -> 8s -> max 30s`) serta fallback polling hanya ketika SSE tidak tersedia atau tab aktif setelah offline.
 - **Batch / Buffered Access Logging**: Endpoint `/exam/[publicId]/access` memvalidasi status dengan query ringan terindeks, mencatat `access_logs` secara efisien tanpa menghalangi kecepatan redirect.
 
@@ -178,8 +176,8 @@ erDiagram
 
 ### Public Endpoints (Tanpa Auth, Tanpa `target_url`)
 - `GET /api/public/bootstrap` — Info sekolah, tahun ajaran & semester aktif, daftar kelas aktif dikelompokkan per tingkatan, waktu server UTC (`serverTime`).
-- `GET /api/public/exams?classId=...&filter=today|tomorrow|all` — Daftar ujian dipublikasikan untuk kelas tertentu, status efektif dihitung di server, **tanpa `target_url`**, ditambah pengumuman aktif relevan.
-- `GET /api/public/events?classId=...` — SSE stream untuk update real-time perubahan status ujian/pengumuman & sinkronisasi waktu server.
+- `GET /api/public/exams?classId=...&filter=today|tomorrow|all` — Daftar ujian dipublikasikan untuk kelas tertentu, status efektif dihitung di server, **tanpa `target_url`**.
+- `GET /api/public/events?classId=...` — SSE stream untuk update real-time perubahan status ujian & sinkronisasi waktu server.
 - `GET /api/public/time` — Endpoint ringan sinkronisasi waktu server (`serverTime`).
 - `GET /exam/[publicId]/access?classId=...` — Endpoint redirect server-side (`Cache-Control: no-store`). Memvalidasi status akses aktual, mencatat `access_logs`, dan mengembalikan `302` ke `target_url` atau merender halaman penolakan akses (`403` / `404` / UI penjelasan).
 
@@ -193,7 +191,6 @@ erDiagram
 - `POST /api/operator/exams/[id]/override` (`FORCE_OPEN`, `FORCE_CLOSE`, `AUTO`, `reason`, `expiresInMinutes`)
 - `POST /api/operator/exams/bulk` (buka, tutup, auto, arsipkan massal)
 - `POST /api/operator/exams/check-link` (validasi format + allowlist + SSRF-safe HEAD/GET probe)
-- `GET/POST /api/operator/announcements`, `PATCH/DELETE /api/operator/announcements/[id]`
 - `GET /api/operator/dashboard` (metrik ringkasan & aktivitas terbaru terbatas)
 - `GET /api/operator/analytics` (statistik klik akses per ujian/kelas/hari)
 - `GET /api/operator/audit-logs` (paginated & filterable)
