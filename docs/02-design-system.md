@@ -13,11 +13,11 @@ Antarmuka **Portal Ujian Sekolah** dirancang dengan pendekatan **Mobile-First**,
    - Aksi primer menggunakan tombol pil `#C2E14A` dengan tinta gelap `#1F1618` (rasio kontras `> 10:1` untuk keterbacaan optimal di Exam Browser).
 2. **Shape Lock Konsisten**:
    - `28px` (`rounded-[28px]`) untuk kartu hero espresso & kartu fitur utama.
-   - `24px` (`rounded-[24px]`) untuk kartu daftar ujian, bento grid, dan panel pengumuman.
+   - `24px` (`rounded-[24px]`) untuk kartu daftar ujian dan bento grid.
    - `16px` (`rounded-[16px]`) untuk kotak instruksi internal / sub-blok.
    - `rounded-full` untuk seluruh tombol CTA, status badge, segmented filter, dan dok navigasi.
 3. **Hierarki Informasi Mobile-First**:
-   - Pada layar ponsel (`390px`), siswa langsung melihat header sekolah + status koneksi/server WIB, pengumuman prioritas, **Hero Card Espresso** ujian aktif (`Masuk Ujian ->` & `Detail`), filter waktu pil (`Hari ini` / `Besok` / `Semua jadwal`), daftar jadwal bersirkel ikon (`Pastel Lilac` / `Electric Lime` / `Deep Pine Teal` / `Tangerine`), serta dok navigasi pil melayang (`Beranda`, `Pengumuman`, `Profil Kelas`).
+   - Pada layar ponsel (`390px`), siswa langsung melihat header sekolah + status koneksi/server WIB, **Hero Card Espresso** ujian aktif (`Masuk Ujian ->` & `Detail`), filter waktu pil (`Hari ini` / `Besok` / `Semua jadwal`), daftar jadwal bersirkel ikon (`Pastel Lilac` / `Electric Lime` / `Deep Pine Teal` / `Tangerine`), serta dok navigasi pil melayang.
    - Pada viewport desktop (`>= 768px` Portal Siswa & `>= 1024px` Portal Operator), navigasi berpindah ke pill switcher atas atau sidebar kiri agar area konten utama tetap bersih tanpa dok mengambang menutupi kartu ujian.
 
 ---
@@ -34,7 +34,7 @@ Antarmuka **Portal Ujian Sekolah** dirancang dengan pendekatan **Mobile-First**,
 | `--ink-secondary` | `#5B524B` | Metadata tanggal, keterangan kelas, deskripsi jadwal |
 | `--accent-lime` | `#C2E14A` | Tombol aksi primer (`Masuk Ujian`, `Buka Kontrol Ujian`, CTA konfirmasi) |
 | `--accent-lime-ink` | `#1F1618` | Teks kontras tinggi di atas tombol `#C2E14A` |
-| `--accent-lilac` | `#CEB6EC` | Sirkel ikon pengumuman/kelas & segmen grafik (*Pastel Lilac*) |
+| `--accent-lilac` | `#CEB6EC` | Sirkel ikon kelas & segmen grafik (*Pastel Lilac*) |
 | `--accent-teal` | `#1E4343` | Angka metrik jadwal, segmen grafik `403`, badge aktif (*Deep Pine Teal*) |
 | `--accent-tangerine` | `#F19B43` | Indikator jam server, dot-matrix statistik, badge peringatan (*Tangerine*) |
 
@@ -66,7 +66,6 @@ Antarmuka **Portal Ujian Sekolah** dirancang dengan pendekatan **Mobile-First**,
   2. *Hero Espresso Card* (`#382429`) menampilkan ujian berstatus `OPEN` beserta tombol `Detail` (`#FAF9F6`) dan `Masuk Ujian ->` (`#C2E14A`).
   3. Segmented pill filter waktu (`Hari ini`, `Besok`, `Semua jadwal`).
   4. Kartu daftar jadwal ujian (`#FAF9F6`, ikon sirkel pastel/lime/teal, status badge, hitung mundur, dan tombol aksi).
-- **Tab 2 — Pengumuman (`announcements`)**: Aliran informasi sekolah, peringatan, dan kondisi sistem real-time.
 - **Tab 3 — Profil Kelas (`profile`)**: Tampilan *Bento Grid* 2x2 terinspirasi Reference Image 2 (badge kelas *squircle* `CEB6EC`, kartu status jaringan `Sinkron`, kartu gelap `Ujian Aktif` dengan CTA lime `Buka Jadwal`, metrik `Terjadwal` biru-teal `1E4343`, serta tautan `Portal Operator` oranye `F19B43`).
 - **Navigasi**: Dok pil mengambang (`fixed bottom-4`) berisi 3 ikon di mobile (`md:hidden`), dan tab switcher pil terpusat di atas konten untuk desktop (`hidden md:flex`).
 
