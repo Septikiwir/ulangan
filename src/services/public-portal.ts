@@ -33,7 +33,6 @@ export interface PublicExamItem {
   subjectCode: string;
   subjectIcon: string | null;
   description: string | null;
-  platformName: string | null;
   startAt: string;
   endAt: string;
   timezone: string;
@@ -67,8 +66,7 @@ interface CachedScheduleData {
     publicId: string;
     name: string;
     description: string | null;
-    platformName: string | null;
-    startAt: Date;
+      startAt: Date;
     endAt: Date;
     timezone: string;
     publicationStatus: string;
@@ -247,7 +245,6 @@ async function loadBootstrapFromDb(db: AppDatabase, nowUtc: Date) {
       name: settingsRow?.schoolName ?? "Portal Ujian Sekolah",
       logoUrl: settingsRow?.schoolLogoUrl ?? "/school-crest.svg",
       defaultTimezone: settingsRow?.defaultTimezone ?? "Asia/Jakarta",
-      studentAuthEnabled: settingsRow?.studentAuthEnabled ?? false,
     },
     activeAcademicYear: activeYear
       ? { id: activeYear.id, name: activeYear.name }
@@ -318,7 +315,6 @@ async function loadClassScheduleRaw(
       publicId: exams.publicId,
       name: exams.name,
       description: exams.description,
-      platformName: exams.platformName,
       startAt: exams.startAt,
       endAt: exams.endAt,
       timezone: exams.timezone,
@@ -481,7 +477,6 @@ export async function getPublicExamsAndAnnouncements(
     subjectCode: raw.subjectCode,
     subjectIcon: raw.subjectIcon,
     description: raw.description,
-    platformName: raw.platformName,
     startAt: raw.startAt.toISOString(),
     endAt: raw.endAt.toISOString(),
     timezone: raw.timezone,
@@ -516,7 +511,6 @@ export async function getPublicExamDetail(
       publicId: exams.publicId,
       name: exams.name,
       description: exams.description,
-      platformName: exams.platformName,
       startAt: exams.startAt,
       endAt: exams.endAt,
       timezone: exams.timezone,
@@ -562,7 +556,6 @@ export async function getPublicExamDetail(
       subjectCode: row.subjectCode,
       subjectIcon: row.subjectIcon,
       description: row.description,
-      platformName: row.platformName,
       startAt: row.startAt.toISOString(),
       endAt: row.endAt.toISOString(),
       timezone: row.timezone,
