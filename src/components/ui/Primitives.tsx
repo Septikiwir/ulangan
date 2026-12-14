@@ -3,7 +3,6 @@
 import React, { useEffect } from "react";
 import {
   CheckCircle2,
-  Clock,
   Lock,
   PauseCircle,
   XCircle,
@@ -12,6 +11,8 @@ import {
   X,
   FileEdit,
   Archive,
+  Snowflake,
+  Flame,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -109,9 +110,11 @@ export function Textarea({
 
 export function StatusBadge({
   status,
+  reasonCode,
   darkSurface = false,
 }: {
   status: string;
+  reasonCode?: string;
   darkSurface?: boolean;
 }) {
   const map: Record<
@@ -125,14 +128,19 @@ export function StatusBadge({
       Icon: CheckCircle2,
     },
     SCHEDULED: {
-      label: "Terjadwal",
-      style: "bg-[#FEF0D6] text-[#8C4A08]",
-      Icon: Clock,
+      label: "Belum Mulai",
+      style: "bg-[#E0F2FE] text-[#075985]",
+      Icon: Snowflake,
     },
     CLOSED: {
       label: "Ditutup",
-      style: "bg-[#EAE6DD] text-[#5B524B]",
+      style: "bg-[#E0F2FE] text-[#075985]",
       Icon: Lock,
+    },
+    ENDED: {
+      label: "Selesai",
+      style: "bg-[#FFEDD5] text-[#9A3412]",
+      Icon: Flame,
     },
     POSTPONED: {
       label: "Ditunda",
@@ -156,7 +164,10 @@ export function StatusBadge({
     },
   };
 
-  const entry = map[status] ?? map.CLOSED;
+  const entry =
+    status === "CLOSED" && reasonCode === "ENDED"
+      ? map.ENDED
+      : (map[status] ?? map.CLOSED);
   const Icon = entry.Icon;
 
   return (
