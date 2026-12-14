@@ -27,8 +27,8 @@
 
 | Role | Autentikasi | Hak Akses Utama |
 |------|-------------|-----------------|
-| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, opsional TOTP MFA, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, duplikat, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, pengumuman, lihat statistik & activity log |
-| **Siswa** (Publik / Guest MVP) | Tidak wajib login pada MVP (`student_auth_enabled` feature flag disiapkan di arsitektur) | Pilih/ganti kelas (disimpan di `localStorage` perangkat), lihat pengumuman & jadwal kelas, pantau status real-time, klik Masuk Ujian menuju `/exam/[publicId]/access` |
+| **Operator Sekolah** (`ADMIN` / `OPERATOR`) | Email/Username + Password (Argon2id/bcrypt), session cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` pada HTTPS), rate limiting login, opsional TOTP MFA, reset password token aman | Kelola tahun ajaran & semester, kelas (CRUD, arsip, import CSV), mata pelajaran, ujian (CRUD, arsip, bulk actions, manual override, preview link, cek link), domain allowlist, pengumuman, lihat statistik & activity log |
+| **Siswa** (Publik / Guest MVP) | Tidak wajib login | Pilih/ganti kelas (disimpan di `localStorage` perangkat), lihat pengumuman & jadwal kelas, pantau status real-time, klik Masuk Ujian menuju `/exam/[publicId]/access` |
 
 ---
 
@@ -43,7 +43,7 @@
 - **Operator Portal (Terproteksi Session)**
   - `/operator/login` — Autentikasi operator (+ tantangan MFA jika aktif) & alur lupa password.
   - `/operator` — Dashboard ringkasan metrik hari ini, ujian aktif/berikutnya, dan aktivitas terbaru (paginated/terbatas).
-  - `/operator/exams` — Manajemen jadwal ujian (tabel, pencarian, filter, pagination, bulk actions, quick override <= 2 klik, buat/edit/duplikat/preview).
+  - `/operator/exams` — Manajemen jadwal ujian (tabel, pencarian, filter, pagination, bulk actions, quick override <= 2 klik, buat/edit/preview).
   - `/operator/calendar` — Kalender jadwal ujian lintas hari & kelas.
   - `/operator/classes` — Manajemen kelas & rombongan belajar + import CSV/Excel.
   - `/operator/subjects` — Manajemen mata pelajaran dinamis & ikon.
@@ -76,7 +76,7 @@ flowchart TD
     O1["Operator Login (/operator/login)"] --> O2["Rate Limit & Verifikasi Hash (+ MFA jika aktif)"]
     O2 --> O3["Operator Dashboard (/operator)"]
     O3 --> O4["Jadwal Ujian (/operator/exams)"]
-    O4 --> O5["Buat / Edit / Duplikat Jadwal + Validasi URL Allowlist"]
+    O4 --> O5["Buat / Edit Jadwal + Validasi URL Allowlist"]
     O4 --> O6["Quick Override (<= 2 klik): FORCE_OPEN / FORCE_CLOSE / AUTO"]
     O6 --> O7["Simpan DB Transaction + Catat audit_logs + Broadcast SSE"]
     O7 --> O8["Portal Siswa Sinkron <= 5 Detik"]
@@ -129,7 +129,7 @@ erDiagram
 
 ### Entitas Tambahan Penting
 - `allowed_domains`: daftar domain yang diizinkan untuk `target_url` (dikelola operator, default dapat diisi seperti `docs.google.com`, `forms.gle`, `forms.office.com`, `quizizz.com`, dll.).
-- `system_settings`: konfigurasi nama sekolah, logo URL/path, zona waktu default (`Asia/Jakarta`), durasi default `FORCE_OPEN` expiry (menit), flag `student_auth_enabled`.
+- `system_settings`: konfigurasi nama sekolah, logo URL/path, zona waktu default (`Asia/Jakarta`), durasi default `FORCE_OPEN` expiry (menit).
 - `sessions` & `login_rate_limits` & `password_reset_tokens`: keamanan autentikasi operator yang persisten di database.
 - `announcement_targets`: relasi target pengumuman (`grade_level` dan/atau `class_id`).
 
@@ -191,7 +191,6 @@ erDiagram
 - `GET/POST /api/operator/subjects`, `PATCH/DELETE /api/operator/subjects/[id]`
 - `GET/POST /api/operator/exams`, `PATCH/DELETE /api/operator/exams/[id]`
 - `POST /api/operator/exams/[id]/override` (`FORCE_OPEN`, `FORCE_CLOSE`, `AUTO`, `reason`, `expiresInMinutes`)
-- `POST /api/operator/exams/[id]/duplicate`
 - `POST /api/operator/exams/bulk` (buka, tutup, auto, arsipkan massal)
 - `POST /api/operator/exams/check-link` (validasi format + allowlist + SSRF-safe HEAD/GET probe)
 - `GET/POST /api/operator/announcements`, `PATCH/DELETE /api/operator/announcements/[id]`
