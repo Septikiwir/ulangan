@@ -1,6 +1,5 @@
 export type PortalEventType =
   | "exam_updated"
-  | "announcement_updated"
   | "settings_updated";
 
 export interface PortalEventPayload {
