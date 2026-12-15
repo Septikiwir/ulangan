@@ -144,7 +144,7 @@ export default async function PublicExamDetailPage({
             </button>
           )}
           <p className="mt-3 text-center text-xs text-[#C7B9BD] tabular-nums">
-            Waktu server:{" "}
+            Waktu:{" "}
             {new Date(serverTime).toLocaleTimeString("id-ID", {
               timeZone: "Asia/Jakarta",
             })}{" "}

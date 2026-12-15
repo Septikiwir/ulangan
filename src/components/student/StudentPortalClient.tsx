@@ -1340,8 +1340,7 @@ export function StudentPortalClient({
                             {isScheduled && (
                               <p className="mt-2.5 text-xs font-bold text-[#8C4A08] tabular-nums">
                                 Dibuka dalam{" "}
-                                {formatCountdown(exam.startAt, serverNowMs)}{" "}
-                                (waktu server)
+                                {formatCountdown(exam.startAt, serverNowMs)}
                               </p>
                             )}
                             {isOpen && (
