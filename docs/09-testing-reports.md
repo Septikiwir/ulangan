@@ -1,23 +1,25 @@
 # Functional, Security & Load Testing Reports
 ## Portal Ujian Sekolah
 
-> Seluruh hasil pengujian pada dokumen ini diambil langsung dari eksekusi aktual pada suite Vitest, Playwright Chromium headless, dan benchmark beban HTTP terhadap build produksi terkompilasi (`next build --webpack` / `next start`).
+> Seluruh hasil pengujian pada dokumen ini diambil langsung dari eksekusi aktual pada suite Vitest, Playwright Chromium headless, dan benchmark beban HTTP terhadap build produksi terkompilasi (`next build --webpack` / `next start`) pada saat laporan ini dibuat.
+>
+> **Catatan keberlakuan:** Set fitur aplikasi sudah berubah sejak eksekusi tersebut (status ujian kini hanya Belum Mulai/Dibuka/Ditutup/Selesai, produksi kini di Vercel + Supabase Postgres, dan beberapa skenario lama sudah tidak berlaku). Angka dan hasil di bawah adalah catatan historis eksekusi itu, bukan jaminan jumlah test atau perilaku saat ini. Untuk keadaan terkini, jalankan ulang `npm run typecheck`, `npm test`, dan `npm run build` (CI juga menjalankan GitGuardian dan Vercel Preview; ESLint masih rusak dan berada di luar CI).
 
 ---
 
 ## 1. Functional Testing Report (`Vitest` + `Playwright`)
 
 ### Ringkasan Eksekusi Vitest (`npm test`)
-- **Total Suite**: 8 file test, **41 test case — 41 PASSED (0 gagal)**
+- **Total Suite**: 8 file test, **41 test case — 41 PASSED (0 gagal)** pada eksekusi historis tersebut
 - **Lingkup Teruji**:
-  1. `src/lib/scheduling.test.ts` (12 tests): Evaluasi prioritas (`DRAFT` / `CANCELLED` / `ARCHIVED` -> `FORCE_CLOSE` -> `FORCE_OPEN` dengan `overrideExpiresAt` -> `AUTO`), batas milidetik sebelum/tepat jam buka & tutup, jadwal lintas tengah malam, pengurutan siswa (`OPEN` -> `SCHEDULED` -> `CLOSED`), format WIB, pengurutan tingkatan romawi (`VII < VIII < IX < X < XII`).
-  2. `src/lib/cache.test.ts` (2 tests): Deduplikasi request in-flight, TTL cache, dan invalidasi instan.
+  1. `src/lib/scheduling.test.ts` (12 tests): Evaluasi prioritas override manual terhadap Jadwal Otomatis, batas milidetik sebelum/tepat jam buka & tutup pada rentang `[startAt, endAt)`, jadwal lintas tengah malam, pengurutan status siswa, format WIB, pengurutan tingkatan romawi (`VII < VIII < IX < X < XII`).
+  2. `src/lib/cache.test.ts` (2 tests): Penggabungan request in-flight, TTL cache, dan invalidasi instan.
   3. `src/db/schema.test.ts` (3 tests): Migrasi SQL Drizzle pada PostgreSQL (PGlite), unique constraint `(exam_id, class_id)`, FK `RESTRICT` pada penghapusan kelas yang terikat jadwal, dan atomicity rollback transaksi.
-  4. `src/services/seed.test.ts` (1 test): Idempotency seeding tahun ajaran, semester, kelas, mapel, domain allowlist, operator, dan jadwal ujian.
-  5. `src/services/portal-and-operator.test.ts` (6 tests): Mapping 1 ujian ke banyak kelas, URL berbeda per kelas untuk mapel sama, validasi redirect `GRANTED`/`DENIED` + `access_logs`, aksi massal `FORCE_CLOSE` + cegah hapus kelas aktif (`409`), dan import CSV kelas.
-  6. `src/lib/auth.test.ts` (5 tests): Hashing `bcryptjs`, sesi ter-hash `SHA-256` + revokasi, brute-force rate limit 5x gagal, single-use password reset token, dan proteksi CSRF same-origin.
-  7. `src/lib/link-security.test.ts` (5 tests): Penolakan skema berbahaya (`http:`, `javascript:`, `data:`, `file:`), blokir IP privat/loopback/link-local/CGNAT (IPv4 & IPv6), penolakan domain lookalike, serta normalisasi URL HTTPS yang valid.
-  8. `src/tests/http-security-and-routes.test.ts` (6 tests): Enforcement `401`, `403` CSRF, `429` rate limit, bebas kebocoran `targetUrl`, `Cache-Control: no-store` pada `/access`, dan blokir SSRF pada endpoint `check-link`.
+  4. `src/services/seed.test.ts` (1 test): Idempotency seeding tahun ajaran, semester, kelas, mapel, operator, dan jadwal ujian.
+  5. `src/services/portal-and-operator.test.ts` (6 tests): Mapping 1 ujian ke banyak kelas, URL berbeda per kelas untuk mapel sama, validasi redirect `GRANTED`/`DENIED` + `access_logs`, override manual, cegah hapus kelas yang terikat jadwal (`409`), dan import CSV kelas.
+  6. `src/lib/auth.test.ts` (5 tests): Hashing `bcryptjs`, sesi ter-hash `SHA-256` + revokasi, brute-force rate limit login, dan proteksi CSRF same-origin.
+  7. `src/lib/link-security.test.ts` (5 tests): Penolakan skema berbahaya (`http:`, `javascript:`, `data:`, `file:`), blokir URL berkredensial, blokir IP privat/loopback/link-local/CGNAT (IPv4 & IPv6) serta hostname internal, dan normalisasi URL HTTPS publik yang valid.
+  8. `src/tests/http-security-and-routes.test.ts` (6 tests): Enforcement `401`, `403` CSRF, `429` rate limit, bebas kebocoran `targetUrl`, dan `Cache-Control: no-store` pada `/access`.
 
 ### Ringkasan Eksekusi Playwright E2E (`scripts/playwright_e2e.py`)
 - **Status**: **ALL PASS** (Chromium headless terhadap `next start` produksi lokal)
@@ -25,8 +27,8 @@
   - Akses `/operator` tanpa login otomatis di-redirect ke `/operator/login`.
   - Tampilan mobile (`390x844`) dan desktop (`1440x900`) bebas horizontal overflow (`scrollWidth <= innerWidth`), nol error console/page uncaught.
   - Pemilihan kelas tersimpan di `localStorage` setelah reload halaman.
-  - Endpoint `/exam/[publicId]/access` memakai `target="_self"` (same-tab), mengembalikan `302` + header `Location` + `Cache-Control: no-store` saat dibuka, dan `403` saat ditutup.
-  - Sinkronisasi **real-time SSE**: `FORCE_CLOSE` oleh operator muncul di halaman siswa tanpa refresh dalam **0,88 detik**; pemulihan ke `AUTO` muncul dalam **0,22 detik** (target SLA `<= 5 detik`).
+  - Endpoint `/exam/[publicId]/access` memakai `target="_self"` (same-tab), mengembalikan `302` + header `Location` + `Cache-Control: no-store` saat Dibuka, dan `403` saat status lain.
+  - Sinkronisasi **real-time SSE**: Tutup Manual oleh operator muncul di halaman siswa tanpa refresh dalam **0,88 detik**; pemulihan ke Jadwal Otomatis muncul dalam **0,22 detik** (target SLA `<= 5 detik`).
   - Simulasi offline (`set_offline(True)`): banner peringatan tampil dan tombol `Masuk Ujian` otomatis dinonaktifkan; saat kembali online, sinkronisasi pulih otomatis dan akses aktif kembali.
 
 ---
@@ -37,12 +39,11 @@
 |------------|----------------------|------------------|
 | Akses dashboard/API operator tanpa sesi | `requireOperatorPageSession()` & `requireOperatorAuth()` | **PASS** (`307` ke `/operator/login` & `401 Unauthorized`) |
 | Kebocoran `target_url` di API/DOM publik | DTO publik `getPublicExams` tidak pernah men-select `target_url` | **PASS** (diverifikasi via Vitest & response/DOM interceptor Playwright) |
-| Cache membuka ujian sebelum waktunya | `Cache-Control: no-store` pada `/api/public/exams` & `/exam/[publicId]/access`; evaluasi `evaluateExamAccess` live waktu server | **PASS** |
-| Brute-force login | Tabel `login_rate_limits` mengunci setelah 5 kegagalan beruntun dalam 15 menit | **PASS** (`429 Too Many Requests` + `Retry-After`) |
-| CSRF pada endpoint mutasi | Cookie `SameSite=Lax` + pengecekan `Origin`/`Referer` terhadap `Host`/`APP_ORIGIN` | **PASS** (`403 Forbidden` pada cross-origin request) |
-| Open Redirect & XSS Link | Hanya skema `https:`, blokir kredensial URL, blokir IP privat/localhost, validasi tabel `allowed_domains` | **PASS** |
-| SSRF pada Link Checker | Resolusi DNS terlebih dahulu + penolakan semua IP privat/loopback/link-local sebelum fetch manual-redirect | **PASS** (`400` blokir `169.254.169.254`) |
-| Manipulasi waktu perangkat siswa | Kalkulasi akses dan timestamp memakai UTC server; countdown client hanya informatif | **PASS** |
+| Cache membuka ujian sebelum waktunya | `Cache-Control: no-store` pada `/api/public/exams` & `/exam/[publicId]/access`; evaluasi `evaluateExamAccess` live terhadap waktu UTC server | **PASS** |
+| Brute-force login | Tabel `login_rate_limits` mengunci setelah kegagalan beruntun; IP dari `x-real-ip`/entri terakhir `X-Forwarded-For` plus lockout per identifier | **PASS** (`429 Too Many Requests` + `Retry-After`) |
+| CSRF pada endpoint mutasi | Cookie `SameSite=Lax` + pengecekan same-origin `Origin`/`Referer` terhadap `Host`/`APP_ORIGIN` | **PASS** (`403 Forbidden` pada cross-origin request) |
+| Open Redirect & XSS Link | Hanya skema `https:`, blokir kredensial URL, blokir `localhost`/`.local`/`.internal`/IP privat; link HTTPS publik lain diterima | **PASS** |
+| Manipulasi waktu perangkat siswa | Kalkulasi akses dan timestamp memakai UTC server, tampilan dipaksa WIB `HH:MM WIB`; countdown client hanya informatif | **PASS** |
 
 ---
 
@@ -62,4 +63,4 @@
 
 ### Catatan Ruang Lingkup & Validasi Produksi
 - Uji beban lokal di atas dijalankan terhadap satu proses server Next.js dengan database lokal `PGlite` dan simulasi burst berdurasi beberapa detik per skenario.
-- Untuk lingkungan server target **PostgreSQL 16 (4 vCPU, 8 GB RAM)** serta **soak test 2 jam** (`MODE=soak`) dan multi-user **k6** penuh terhadap tujuan eksternal mock, jalankan `k6/exam-portal-load.js` pada server staging sebelum hari pelaksanaan ujian.
+- Produksi saat ini berjalan di Vercel dengan Supabase Postgres (Transaction pooler port 6543, `DB_POOL_MAX=1`). Untuk validasi yang menyerupai produksi, jalankan `k6/exam-portal-load.js` terhadap lingkungan staging Vercel + Supabase, termasuk **soak test 2 jam** (`MODE=soak`) dan multi-user **k6** penuh terhadap tujuan eksternal mock, sebelum hari pelaksanaan ujian.
