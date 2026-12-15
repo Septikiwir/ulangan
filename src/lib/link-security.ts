@@ -74,6 +74,11 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
   return true;
 }
 
+/**
+ * Validates an operator-entered exam link. Any public HTTPS domain is
+ * allowed; dangerous schemes, embedded credentials, and internal/private
+ * hosts are rejected (anti-XSS / anti-SSRF).
+ */
 export function validateTargetUrl(rawUrl: string): UrlValidationResult {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
