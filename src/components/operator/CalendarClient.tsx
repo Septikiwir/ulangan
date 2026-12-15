@@ -25,6 +25,7 @@ export interface CalendarExamItem {
   timezone: string;
   wibDateKey: string;
   effectiveStatus: string;
+  reasonCode?: string;
   accessMode: string;
   publicationStatus: string;
   description: string | null;
@@ -49,25 +50,45 @@ const MONTH_NAMES_ID = [
   "Desember",
 ];
 
-function getStatusPillColors(status: string): {
+type CalendarStatusKey = "BELUM_MULAI" | "DIBUKA" | "DITUTUP" | "SELESAI";
+
+function getCalendarStatusKey(exam: {
+  effectiveStatus: string;
+  reasonCode?: string;
+}): CalendarStatusKey {
+  if (exam.effectiveStatus === "OPEN") return "DIBUKA";
+  if (exam.effectiveStatus === "SCHEDULED") return "BELUM_MULAI";
+  if (exam.effectiveStatus === "CLOSED" && exam.reasonCode === "ENDED") {
+    return "SELESAI";
+  }
+  return "DITUTUP";
+}
+
+function getStatusPillColors(status: CalendarStatusKey): {
   chip: string;
   dot: string;
   label: string;
 } {
   switch (status) {
-    case "OPEN":
+    case "DIBUKA":
       return {
         chip: "bg-[#C2E14A] text-[#1F1618]",
         dot: "bg-[#65A30D]",
         label: "Dibuka",
       };
-    case "SCHEDULED":
+    case "BELUM_MULAI":
       return {
         chip: "bg-[#FEF0D6] text-[#6B3806]",
         dot: "bg-[#F19B43]",
-        label: "Terjadwal",
+        label: "Belum Mulai",
       };
-    case "CLOSED":
+    case "SELESAI":
+      return {
+        chip: "bg-[#FCE7E0] text-[#7C2D12]",
+        dot: "bg-[#C2410C]",
+        label: "Selesai",
+      };
+    case "DITUTUP":
     default:
       return {
         chip: "bg-[#EAE6DD] text-[#5B524B]",
@@ -153,7 +174,7 @@ export function CalendarClient({
       if (subjectFilter && String(ex.subjectId) !== subjectFilter) {
         return false;
       }
-      if (statusFilter && ex.effectiveStatus !== statusFilter) {
+      if (statusFilter && getCalendarStatusKey(ex) !== statusFilter) {
         return false;
       }
       return true;
@@ -224,22 +245,23 @@ export function CalendarClient({
     return cells;
   }, [viewYear, viewMonth]);
 
-  function goPrevMonth() {
-    if (viewMonth === 0) {
-      setViewYear((y) => y - 1);
-      setViewMonth(11);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
+  function shiftSelectedDay(deltaDays: number) {
+    const [y, m, d] = selectedDayKey.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
+    const key = `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(
+      dt.getUTCDate()
+    )}`;
+    setSelectedDayKey(key);
+    setViewYear(dt.getUTCFullYear());
+    setViewMonth(dt.getUTCMonth());
   }
 
-  function goNextMonth() {
-    if (viewMonth === 11) {
-      setViewYear((y) => y + 1);
-      setViewMonth(0);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
+  function goPrevDay() {
+    shiftSelectedDay(-1);
+  }
+
+  function goNextDay() {
+    shiftSelectedDay(1);
   }
 
   function goToday() {
@@ -281,8 +303,8 @@ export function CalendarClient({
             <div className="inline-flex items-center gap-1 rounded-full bg-[#EFECE6] p-1">
               <button
                 type="button"
-                onClick={goPrevMonth}
-                aria-label="Bulan sebelumnya"
+                onClick={goPrevDay}
+                aria-label="Tanggal sebelumnya"
                 className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-[#FAF9F6] text-[#24181C] hover:bg-[#EAE6DD] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -296,8 +318,8 @@ export function CalendarClient({
               </button>
               <button
                 type="button"
-                onClick={goNextMonth}
-                aria-label="Bulan berikutnya"
+                onClick={goNextDay}
+                aria-label="Tanggal berikutnya"
                 className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-[#FAF9F6] text-[#24181C] hover:bg-[#EAE6DD] cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -367,9 +389,10 @@ export function CalendarClient({
               className="bg-[#EFECE6] text-xs"
             >
               <option value="">Semua Status</option>
-              <option value="OPEN">Dibuka</option>
-              <option value="SCHEDULED">Terjadwal</option>
-              <option value="CLOSED">Ditutup</option>
+              <option value="BELUM_MULAI">Belum Mulai</option>
+              <option value="DIBUKA">Dibuka</option>
+              <option value="DITUTUP">Ditutup</option>
+              <option value="SELESAI">Selesai</option>
             </Select>
           </div>
         </div>
@@ -381,9 +404,10 @@ export function CalendarClient({
             Status:
           </span>
           {[
+            { label: "Belum Mulai", dot: "bg-[#F19B43]" },
             { label: "Dibuka", dot: "bg-[#65A30D]" },
-            { label: "Terjadwal", dot: "bg-[#F19B43]" },
             { label: "Ditutup", dot: "bg-[#5B524B]" },
+            { label: "Selesai", dot: "bg-[#C2410C]" },
           ].map((item) => (
             <span key={item.label} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-full ${item.dot}`} />
@@ -450,7 +474,7 @@ export function CalendarClient({
                 {dayExams.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1 md:hidden">
                     {dayExams.slice(0, 4).map((ex) => {
-                      const style = getStatusPillColors(ex.effectiveStatus);
+                      const style = getStatusPillColors(getCalendarStatusKey(ex));
                       return (
                         <span
                           key={ex.id}
@@ -464,7 +488,7 @@ export function CalendarClient({
                 {/* Tablet & Desktop rich schedule chips */}
                 <div className="mt-1.5 hidden flex-1 flex-col gap-1 md:flex">
                   {visibleDesktop.map((ex) => {
-                    const style = getStatusPillColors(ex.effectiveStatus);
+                    const style = getStatusPillColors(getCalendarStatusKey(ex));
                     const classSummary =
                       ex.classes.length <= 2
                         ? ex.classes.map((c) => c.name).join(", ")
@@ -570,7 +594,7 @@ export function CalendarClient({
                       {ex.name}
                     </h3>
                   </div>
-                  <StatusBadge status={ex.effectiveStatus} />
+                  <StatusBadge status={ex.effectiveStatus} reasonCode={ex.reasonCode} />
                 </div>
 
                 <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#24181C] tabular-nums">
@@ -624,7 +648,7 @@ export function CalendarClient({
                     {ex.name}
                   </p>
                 </div>
-                <StatusBadge status={ex.effectiveStatus} />
+                <StatusBadge status={ex.effectiveStatus} reasonCode={ex.reasonCode} />
               </div>
               <p className="text-xs font-bold text-[#24181C] tabular-nums">
                 {formatWibTimeWindow(ex.startAt, ex.endAt, ex.timezone)}
@@ -654,7 +678,7 @@ export function CalendarClient({
         {detailExam && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <StatusBadge status={detailExam.effectiveStatus} />
+              <StatusBadge status={detailExam.effectiveStatus} reasonCode={detailExam.reasonCode} />
               <span className="rounded-full bg-[#EFECE6] px-3 py-1 text-xs font-bold text-[#5B524B]">
                 {detailExam.accessMode === "AUTO"
                   ? "Jadwal Otomatis"
