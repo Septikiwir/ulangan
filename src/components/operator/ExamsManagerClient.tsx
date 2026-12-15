@@ -48,7 +48,6 @@ interface ExamRow {
   startAt: string;
   endAt: string;
   timezone: string;
-  publicationStatus: string;
   accessMode: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
   overrideExpiresAt: string | null;
   effectiveStatus: string;
@@ -233,8 +232,6 @@ export function ExamsManagerClient() {
       };
       if (!editingId) {
         payload.accessMode = "AUTO";
-        // Status publikasi diatur otomatis: ujian baru langsung terbit terjadwal.
-        payload.publicationStatus = "PUBLISHED";
         // Semester diatur otomatis mengikuti semester aktif.
         payload.semesterId =
           refs.semesters.find((sem) => sem.isActive)?.id ??
@@ -536,34 +533,40 @@ export function ExamsManagerClient() {
                             type="button"
                             variant="primary"
                             size="sm"
+                            className="min-w-[40px] px-0"
+                            title="Buka Kembali"
+                            aria-label={`Buka Kembali ${ex.name}`}
                             onClick={() => openReschedule(ex, "reopen")}
                           >
-                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                            Buka Kembali
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         ) : ex.effectiveStatus !== "OPEN" ? (
                           <Button
                             type="button"
                             variant="lime"
                             size="sm"
+                            className="min-w-[40px] px-0"
+                            title="Buka Manual"
+                            aria-label={`Buka Manual ${ex.name}`}
                             onClick={() =>
                               setManualPending({ exam: ex, accessMode: "FORCE_OPEN" })
                             }
                           >
-                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                            Buka Manual
+                            <Play className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         ) : (
                           <Button
                             type="button"
                             size="sm"
                             variant="danger"
+                            className="min-w-[40px] px-0"
+                            title="Tutup Manual"
+                            aria-label={`Tutup Manual ${ex.name}`}
                             onClick={() =>
                               setManualPending({ exam: ex, accessMode: "FORCE_CLOSE" })
                             }
                           >
-                            <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                            Tutup Manual
+                            <Square className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         )}
                         {ex.accessMode !== "AUTO" && (
@@ -571,22 +574,26 @@ export function ExamsManagerClient() {
                             type="button"
                             size="sm"
                             variant="secondary"
+                            className="min-w-[40px] px-0"
+                            title="Jadwal Otomatis"
+                            aria-label={`Jadwal Otomatis ${ex.name}`}
                             onClick={() =>
                               setManualPending({ exam: ex, accessMode: "AUTO" })
                             }
                           >
-                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                            Jadwal Otomatis
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         )}
                         <Button
                           type="button"
                           size="sm"
                           variant="secondary"
+                          className="min-w-[40px] px-0"
+                          title="Edit"
                           onClick={() => openEditModal(ex)}
                           aria-label={`Edit ${ex.name}`}
                         >
-                          <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Edit3 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         {ex.effectiveStatus !== "OPEN" &&
                           !(ex.effectiveStatus === "CLOSED" && ex.reasonCode === "ENDED") && (
@@ -594,30 +601,34 @@ export function ExamsManagerClient() {
                               type="button"
                               size="sm"
                               variant="secondary"
+                              className="min-w-[40px] px-0"
+                              title="Reschedule"
+                              aria-label={`Reschedule ${ex.name}`}
                               onClick={() => openReschedule(ex)}
                             >
-                              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                              Reschedule
+                              <CalendarClock className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           )}
                         <Button
                           type="button"
                           size="sm"
                           variant="danger"
+                          className="min-w-[40px] px-0"
+                          title="Hapus"
                           onClick={() => setDeletePending(ex)}
                           aria-label={`Hapus ${ex.name}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Hapus
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <a
                           href={ex.targetUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Preview link tujuan (tab baru)"
-                          className="inline-flex min-h-[38px] items-center justify-center rounded-full bg-[#EAE6DD] px-3 text-[#24181C] hover:bg-[#DDD6CB]"
+                          aria-label={`Preview link tujuan ${ex.name} (tab baru)`}
+                          className="inline-flex min-h-[38px] min-w-[40px] items-center justify-center rounded-full bg-[#EAE6DD] px-0 text-[#24181C] hover:bg-[#DDD6CB]"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
                         </a>
                       </div>
                     </td>

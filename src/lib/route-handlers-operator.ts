@@ -53,7 +53,6 @@ export async function handleOperatorClassesList(
       name: classes.name,
       gradeLevel: classes.gradeLevel,
       isActive: classes.isActive,
-      archivedAt: classes.archivedAt,
     })
     .from(classes)
     .innerJoin(academicYears, eq(classes.academicYearId, academicYears.id))
@@ -135,7 +134,6 @@ export async function handleOperatorClassUpdate(
     name: z.string().trim().min(1).max(60).optional(),
     gradeLevel: z.string().trim().min(1).max(30).optional(),
     isActive: z.boolean().optional(),
-    archive: z.boolean().optional(),
   });
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -152,13 +150,6 @@ export async function handleOperatorClassUpdate(
     return jsonNoStore({ error: "Kelas tidak ditemukan." }, 404);
   }
 
-  const nextArchivedAt =
-    parsed.data.archive === true
-      ? new Date()
-      : parsed.data.archive === false
-        ? null
-        : existing.archivedAt;
-
   let updated;
   try {
     [updated] = await db
@@ -166,11 +157,7 @@ export async function handleOperatorClassUpdate(
     .set({
       name: parsed.data.name ?? existing.name,
       gradeLevel: parsed.data.gradeLevel ?? existing.gradeLevel,
-      isActive:
-        parsed.data.archive === true
-          ? false
-          : parsed.data.isActive ?? existing.isActive,
-      archivedAt: nextArchivedAt,
+      isActive: parsed.data.isActive ?? existing.isActive,
       updatedAt: new Date(),
     })
     .where(eq(classes.id, classId))
@@ -392,8 +379,6 @@ export async function handleOperatorExamsList(
   const page = Number(url.searchParams.get("page") || "1");
   const pageSize = Number(url.searchParams.get("pageSize") || "15");
   const q = url.searchParams.get("q") || undefined;
-  const publicationStatus =
-    url.searchParams.get("publicationStatus") || undefined;
   const classIdParam = url.searchParams.get("classId");
   const subjectIdParam = url.searchParams.get("subjectId");
   const statusTag = url.searchParams.get("statusTag") || undefined;
@@ -402,7 +387,6 @@ export async function handleOperatorExamsList(
     page: Number.isFinite(page) ? page : 1,
     pageSize: Number.isFinite(pageSize) ? pageSize : 15,
     q,
-    publicationStatus,
     statusTag,
     classId: classIdParam ? Number(classIdParam) : undefined,
     subjectId: subjectIdParam ? Number(subjectIdParam) : undefined,
@@ -420,9 +404,6 @@ const examCreateSchema = z.object({
   startAt: z.string().datetime(),
   endAt: z.string().datetime(),
   timezone: z.string().default("Asia/Jakarta"),
-  publicationStatus: z
-    .enum(["PUBLISHED"])
-    .optional(),
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]).optional(),
   overrideExpiresAt: z.string().datetime().optional().nullable(),
   classIds: z.array(z.number().int().positive()).min(1),
@@ -531,7 +512,6 @@ export async function handleOperatorAnalytics(
       examName: exams.name,
       subjectName: subjects.name,
       grantedClicks: sql<number>`count(*) filter (where ${accessLogs.result} = 'GRANTED')::int`,
-      deniedClicks: sql<number>`count(*) filter (where ${accessLogs.result} = 'DENIED')::int`,
       lastAccessedAt: sql<string | null>`max(case when ${accessLogs.result} = 'GRANTED' then ${accessLogs.accessedAt} end)`,
     })
     .from(exams)

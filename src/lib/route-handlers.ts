@@ -410,7 +410,7 @@ export async function handleOperatorMe(request: Request, db: AppDatabase) {
   return jsonNoStore({ user: auth.session.user }, 200);
 }
 
-// ---------- Core Exam Override & Link Check Handlers ----------
+// ---------- Core Exam Override Handlers ----------
 
 const overrideSchema = z.object({
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]),

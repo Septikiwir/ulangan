@@ -74,7 +74,6 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
       targetUrl: "https://docs.google.com/forms/d/e/paket-a/viewform",
       startAt: new Date("2026-12-09T01:00:00Z"),
       endAt: new Date("2026-12-09T03:00:00Z"),
-      publicationStatus: "PUBLISHED",
       accessMode: "AUTO",
     });
 
@@ -86,7 +85,6 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
       targetUrl: "https://docs.google.com/forms/d/e/paket-b/viewform",
       startAt: new Date("2026-12-09T01:00:00Z"),
       endAt: new Date("2026-12-09T03:00:00Z"),
-      publicationStatus: "PUBLISHED",
       accessMode: "AUTO",
     });
 
@@ -120,7 +118,6 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
       targetUrl: "https://forms.gle/scheduled123",
       startAt: new Date("2026-12-09T05:00:00Z"),
       endAt: new Date("2026-12-09T07:00:00Z"),
-      publicationStatus: "PUBLISHED",
       accessMode: "AUTO",
     });
 
@@ -173,7 +170,6 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
       targetUrl: "https://docs.google.com/forms/d/e/bulk/viewform",
       startAt: new Date("2026-12-09T08:00:00Z"),
       endAt: new Date("2026-12-09T10:00:00Z"),
-      publicationStatus: "PUBLISHED",
       accessMode: "AUTO",
     });
 

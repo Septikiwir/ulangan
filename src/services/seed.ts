@@ -162,6 +162,8 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
     const min = 60 * 1000;
     const hr = 60 * min;
 
+    // publicationStatus diisi eksplisit selama kolom lama belum di-drop
+    // (default DB masih "DRAFT"); hapus bersama migrasi pembersihan.
     const examSeeds = [
       {
         publicId: "mtk-vii-" + crypto.randomBytes(4).toString("hex"),
@@ -248,11 +250,11 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         classIds: [byClass("IX A"), byClass("IX B"), byClass("IX C")],
       },
       {
-        publicId: "big-draft-" + crypto.randomBytes(4).toString("hex"),
-        name: "Bahasa Inggris — Kelas IX",
+        publicId: "big-ix-besok-" + crypto.randomBytes(4).toString("hex"),
+        name: "Asesmen Bahasa Inggris — Kelas IX (Besok)",
         subjectId: bySubj("BIG"),
-        description: "Menunggu verifikasi link oleh operator.",
-        targetUrl: "https://forms.gle/synthetic-big-draft",
+        description: "Contoh jadwal besok. Kerjakan secara mandiri.",
+        targetUrl: "https://forms.gle/synthetic-big-ix-besok",
         startAt: new Date(now + 28 * hr),
         endAt: new Date(now + 30 * hr),
         publicationStatus: "PUBLISHED",

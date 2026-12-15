@@ -126,7 +126,6 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
       targetUrl: "https://docs.google.com/forms/d/e/redirect-check/viewform",
       startAt: new Date(Date.now() - 60_000),
       endAt: new Date(Date.now() + 600_000),
-      publicationStatus: "PUBLISHED",
       accessMode: "AUTO",
     });
 

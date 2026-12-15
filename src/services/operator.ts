@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import type { AppDatabase } from "@/db";
 import {
@@ -63,7 +63,6 @@ async function validateExamReferences(
       id: classes.id,
       name: classes.name,
       isActive: classes.isActive,
-      archivedAt: classes.archivedAt,
     })
     .from(classes)
     .where(inArray(classes.id, uniqueClassIds));
@@ -73,7 +72,7 @@ async function validateExamReferences(
     if (!cls) {
       throw new Error("Ada kelas peserta yang tidak ditemukan. Muat ulang halaman lalu coba lagi.");
     }
-    const inactive = !cls.isActive || cls.archivedAt !== null;
+    const inactive = !cls.isActive;
     if (inactive && !(existing?.classIds ?? []).includes(classId)) {
       throw new Error(`Kelas "${cls.name}" sudah nonaktif. Pilih kelas peserta yang aktif.`);
     }
@@ -92,7 +91,6 @@ export async function createExamRecord(
     startAt: Date;
     endAt: Date;
     timezone?: string;
-    publicationStatus?: "PUBLISHED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
     classIds: number[];
@@ -138,6 +136,7 @@ export async function createExamRecord(
         startAt: input.startAt,
         endAt: input.endAt,
         timezone: "Asia/Jakarta",
+        // Kolom lama menunggu drop di PR migrasi; default DB masih "DRAFT".
         publicationStatus: "PUBLISHED",
         accessMode: input.accessMode ?? "AUTO",
         overrideExpiresAt,
@@ -160,7 +159,6 @@ export async function createExamRecord(
       entityId: row.id,
       newValue: {
         name: row.name,
-        publicationStatus: row.publicationStatus,
         accessMode: row.accessMode,
         classIds: uniqueClassIds,
       },
@@ -191,7 +189,6 @@ export async function updateExamRecord(
     startAt?: Date;
     endAt?: Date;
     timezone?: string;
-    publicationStatus?: "PUBLISHED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
     classIds?: number[];
@@ -244,8 +241,6 @@ export async function updateExamRecord(
   );
 
   const updated = await db.transaction(async (tx) => {
-    const nextPub = input.publicationStatus ?? existing.publicationStatus;
-    const archivedAt = null;
 
     const [row] = await tx
       .update(exams)
@@ -261,13 +256,11 @@ export async function updateExamRecord(
         startAt: nextStart,
         endAt: nextEnd,
         timezone: "Asia/Jakarta",
-        publicationStatus: nextPub,
         accessMode: input.accessMode ?? existing.accessMode,
         overrideExpiresAt:
           input.overrideExpiresAt !== undefined
             ? input.overrideExpiresAt
             : existing.overrideExpiresAt,
-        archivedAt,
         updatedBy: operatorId,
         updatedAt: new Date(),
       })
@@ -293,14 +286,12 @@ export async function updateExamRecord(
       entityId: examId,
       previousValue: {
         name: existing.name,
-        publicationStatus: existing.publicationStatus,
         accessMode: existing.accessMode,
         startAt: existing.startAt.toISOString(),
         endAt: existing.endAt.toISOString(),
       },
       newValue: {
         name: row.name,
-        publicationStatus: row.publicationStatus,
         accessMode: row.accessMode,
         startAt: row.startAt.toISOString(),
         endAt: row.endAt.toISOString(),
@@ -444,7 +435,6 @@ export async function listOperatorExams(
     page?: number;
     pageSize?: number;
     q?: string;
-    publicationStatus?: string;
     statusTag?: string;
     maxPageSize?: number;
     classId?: number;
@@ -458,9 +448,6 @@ export async function listOperatorExams(
   const pageSize = Math.min(pageSizeCap, Math.max(1, opts.pageSize ?? 15));
 
   const conditions = [];
-  if (opts.publicationStatus && opts.publicationStatus !== "ALL") {
-    conditions.push(eq(exams.publicationStatus, opts.publicationStatus));
-  }
   if (opts.subjectId) {
     conditions.push(eq(exams.subjectId, opts.subjectId));
   }
@@ -592,7 +579,6 @@ export async function listOperatorExams(
       startAt: exam.startAt.toISOString(),
       endAt: exam.endAt.toISOString(),
       timezone: exam.timezone,
-      publicationStatus: exam.publicationStatus,
       accessMode: exam.accessMode,
       overrideExpiresAt: exam.overrideExpiresAt?.toISOString() ?? null,
       effectiveStatus: evalRes.effectiveStatus,
@@ -628,7 +614,7 @@ export async function deleteClassGuarded(
   }
 
   const linkedExams = await db
-    .select({ id: exams.id, publicationStatus: exams.publicationStatus, archivedAt: exams.archivedAt })
+    .select({ id: exams.id })
     .from(examClasses)
     .innerJoin(exams, eq(examClasses.examId, exams.id))
     .where(eq(examClasses.classId, classId));
@@ -639,28 +625,7 @@ export async function deleteClassGuarded(
       ok: false,
       status: 409,
       message:
-        "Kelas masih memiliki jadwal ujian aktif. Nonaktifkan atau arsipkan kelas alih-alih menghapus langsung.",
-    };
-  }
-
-  if (linkedExams.length > 0) {
-    await db
-      .update(classes)
-      .set({ isActive: false, archivedAt: new Date(), updatedAt: new Date() })
-      .where(eq(classes.id, classId));
-    await writeAuditLog(db, {
-      userId: operatorId,
-      action: "CLASS_ARCHIVE",
-      entityType: "class",
-      entityId: classId,
-      previousValue: { isActive: cls.isActive },
-      newValue: { isActive: false, archived: true },
-    });
-    broadcastPortalEvent({ type: "settings_updated" });
-    return {
-      ok: true,
-      status: 200,
-      message: "Kelas memiliki riwayat arsip ujian sehingga diarsipkan dengan aman.",
+        "Kelas masih memiliki jadwal ujian. Nonaktifkan kelas alih-alih menghapus langsung.",
     };
   }
 
@@ -860,7 +825,7 @@ export async function getOperatorDashboardMetrics(
   const [{ totalActiveClasses }] = await db
     .select({ totalActiveClasses: sql<number>`count(*)::int` })
     .from(classes)
-    .where(and(eq(classes.isActive, true), isNull(classes.archivedAt)));
+    .where(eq(classes.isActive, true));
 
   const [{ totalActiveSubjects }] = await db
     .select({ totalActiveSubjects: sql<number>`count(*)::int` })
@@ -875,7 +840,6 @@ export async function getOperatorDashboardMetrics(
       startAt: exams.startAt,
       endAt: exams.endAt,
       timezone: exams.timezone,
-      publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
       subjectName: subjects.name,

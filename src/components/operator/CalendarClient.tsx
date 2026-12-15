@@ -29,7 +29,6 @@ export interface CalendarExamItem {
   effectiveStatus: string;
   reasonCode?: string;
   accessMode: string;
-  publicationStatus: string;
   description: string | null;
   targetUrl: string;
   classes: Array<{ id: number; name: string }>;

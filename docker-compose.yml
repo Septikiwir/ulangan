@@ -32,7 +32,6 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-portal_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-portal_ujian}
       DB_POOL_MAX: ${DB_POOL_MAX:-30}
-      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
       APP_ORIGIN: ${APP_ORIGIN:-https://ujian.sekolah.sch.id}
       SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
       ALLOW_INSECURE_COOKIE: ${ALLOW_INSECURE_COOKIE:-false}
