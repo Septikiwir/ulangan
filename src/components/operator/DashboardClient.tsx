@@ -9,7 +9,6 @@ import {
   RefreshCw,
   ArrowRight,
   Users,
-  BookOpen,
   ClipboardList,
   MousePointerClick,
 } from "lucide-react";

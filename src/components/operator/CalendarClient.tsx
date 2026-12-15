@@ -107,7 +107,7 @@ function getStatusPillColors(status: CalendarStatusKey): {
   }
 }
 
-function formatWibTimeCompact(startIso: string, endIso: string, tz: string): string {
+function formatWibTimeCompact(startIso: string, endIso: string): string {
   const fmt = (iso: string) => {
     const parts = new Intl.DateTimeFormat("en-GB", {
       hour: "2-digit",
@@ -554,7 +554,7 @@ export function CalendarClient({
                           <span className="truncate">{ex.subjectName}</span>
                         </div>
                         <p className="mt-0.5 truncate text-[10px] font-semibold opacity-90 tabular-nums">
-                          {formatWibTimeCompact(ex.startAt, ex.endAt, ex.timezone)}{" "}
+                          {formatWibTimeCompact(ex.startAt, ex.endAt)}{" "}
                           • {classSummary}
                         </p>
                       </button>
