@@ -40,7 +40,7 @@
   - `/exam/[publicId]/access` — Server-side Redirect Endpoint (validasi status, catat `access_logs`, 302 redirect ke `target_url` atau tampilkan halaman penolakan akses yang jelas).
   - `/status` — Health / status gangguan koneksi & panduan pemulihan.
 - **Operator Portal (Terproteksi Session)**
-  - `/operator/login` — Autentikasi operator & alur lupa password.
+  - `/operator/login` — Autentikasi operator (reset password lewat CLI server `db:reset-password`).
   - `/operator` — Dashboard ringkasan metrik hari ini serta ujian aktif/berikutnya.
   - `/operator/exams` — Manajemen jadwal ujian (tabel, pencarian, filter, pagination, bulk actions, quick override <= 2 klik, buat/edit/preview).
   - `/operator/calendar` — Kalender jadwal ujian lintas hari & kelas.
@@ -125,7 +125,7 @@ erDiagram
 ### Entitas Tambahan Penting
 - `allowed_domains`: daftar domain yang diizinkan untuk `target_url` (dikelola operator, default dapat diisi seperti `docs.google.com`, `forms.gle`, `forms.office.com`, `quizizz.com`, dll.).
 - `system_settings`: konfigurasi nama sekolah, logo URL/path, zona waktu default (`Asia/Jakarta`), durasi default `FORCE_OPEN` expiry (menit).
-- `sessions` & `login_rate_limits` & `password_reset_tokens`: keamanan autentikasi operator yang persisten di database.
+- `sessions` & `login_rate_limits`: keamanan autentikasi operator yang persisten di database.
 
 ---
 
@@ -179,7 +179,6 @@ erDiagram
 
 ### Operator Endpoints (Wajib Session Auth + Role Check + CSRF Protection)
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- `POST /api/auth/password-reset/request`, `POST /api/auth/password-reset/confirm`
 - `GET/POST /api/operator/classes`, `PATCH/DELETE /api/operator/classes/[id]`, `POST /api/operator/classes/import`
 - `GET/POST /api/operator/subjects`, `PATCH/DELETE /api/operator/subjects/[id]`
 - `GET/POST /api/operator/exams`, `PATCH/DELETE /api/operator/exams/[id]`

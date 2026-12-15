@@ -9,8 +9,6 @@ import {
 } from "@/db/schema";
 import {
   clearLoginRateLimit,
-  consumePasswordResetToken,
-  createPasswordResetToken,
   createSessionForUser,
   getSessionByToken,
   getSessionCookieOptions,
@@ -406,107 +404,6 @@ export async function handleOperatorMe(request: Request, db: AppDatabase) {
   const auth = await requireOperatorAuth(request, db);
   if (!auth.ok) return auth.response;
   return jsonNoStore({ user: auth.session.user }, 200);
-}
-
-export async function handlePasswordResetRequest(
-  request: Request,
-  db: AppDatabase
-) {
-  if (!isSameOriginRequest(request)) {
-    return jsonNoStore({ error: "CSRF check failed." }, 403);
-  }
-  const body = await request.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!email) {
-    return jsonNoStore({ error: "Email wajib diisi." }, 400);
-  }
-
-  // Rate limit reset requests per IP+email and per email alone (same
-  // lockout table/window as login). Counted before the user lookup and
-  // answered with the same generic message, so it leaks nothing about
-  // whether the email is registered.
-  const resetIp = getClientIp(request);
-  const resetKeys = [`reset:${resetIp}:${email}`, `reset:${email}`];
-  const resetLimited = (
-    await Promise.all(resetKeys.map((key) => isLoginRateLimited(db, key)))
-  ).some((result) => result.limited);
-  await Promise.all(
-    resetKeys.map((key) => recordFailedLoginAttempt(db, key))
-  );
-  if (resetLimited) {
-    return jsonNoStore({
-      ok: true,
-      message: "Jika email terdaftar, instruksi reset password telah dikirim.",
-    });
-  }
-
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(and(eq(users.email, email), eq(users.isActive, true)))
-    .limit(1);
-
-  if (user) {
-    const token = await createPasswordResetToken(db, user.id, 30);
-    await writeAuditLog(db, {
-      userId: user.id,
-      action: "PASSWORD_RESET_REQUEST",
-      entityType: "user",
-      entityId: user.id,
-    });
-    // Never log or expose raw token in production; in dev/test only return preview flag if explicitly enabled
-    if (process.env.NODE_ENV !== "production") {
-      return jsonNoStore({
-        ok: true,
-        message: "Instruksi reset password telah dibuat.",
-        devResetToken: token,
-      });
-    }
-  }
-
-  return jsonNoStore({
-    ok: true,
-    message: "Jika email terdaftar, instruksi reset password telah dikirim.",
-  });
-}
-
-export async function handlePasswordResetConfirm(
-  request: Request,
-  db: AppDatabase
-) {
-  if (!isSameOriginRequest(request)) {
-    return jsonNoStore({ error: "CSRF check failed." }, 403);
-  }
-  const schema = z.object({
-    token: z.string().min(10),
-    newPassword: z.string().min(8),
-  });
-  const body = await request.json().catch(() => null);
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return jsonNoStore(
-      { error: "Token dan password baru minimal 8 karakter wajib diisi." },
-      400
-    );
-  }
-
-  const res = await consumePasswordResetToken(
-    db,
-    parsed.data.token,
-    parsed.data.newPassword
-  );
-  if (!res.ok) {
-    return jsonNoStore({ error: res.error }, 400);
-  }
-  if (res.userId) {
-    await writeAuditLog(db, {
-      userId: res.userId,
-      action: "PASSWORD_RESET_COMPLETE",
-      entityType: "user",
-      entityId: res.userId,
-    });
-  }
-  return jsonNoStore({ ok: true, message: "Password berhasil diperbarui." }, 200);
 }
 
 // ---------- Core Exam Override & Link Check Handlers ----------

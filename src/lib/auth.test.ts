@@ -12,12 +12,10 @@ import {
   recordFailedLoginAttempt,
   isLoginRateLimited,
   clearLoginRateLimit,
-  createPasswordResetToken,
-  consumePasswordResetToken,
   isSameOriginRequest,
 } from "./auth";
 
-describe("Authentication, Sessions, Rate Limiting & Password Reset", () => {
+describe("Authentication, Sessions & Rate Limiting", () => {
   let db: AppDatabase;
 
   beforeEach(async () => {
@@ -82,25 +80,6 @@ describe("Authentication, Sessions, Rate Limiting & Password Reset", () => {
     expect(unlocked.limited).toBe(false);
   });
 
-  it("creates single-use password reset token and rejects replay", async () => {
-    const [user] = await db
-      .insert(users)
-      .values({
-        username: "opreset",
-        email: "reset@sekolah.sch.id",
-        fullName: "Op Reset",
-        passwordHash: await hashPassword("OldPass#123"),
-      })
-      .returning();
-
-    const rawReset = await createPasswordResetToken(db, user.id);
-    const first = await consumePasswordResetToken(db, rawReset, "NewPass#456");
-    expect(first.ok).toBe(true);
-
-    // Replay must fail
-    const second = await consumePasswordResetToken(db, rawReset, "Another#789");
-    expect(second.ok).toBe(false);
-  });
 
 
   it("enforces same-origin CSRF checks on mutating requests", () => {
