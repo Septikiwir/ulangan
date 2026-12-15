@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Plus,
   Search,
@@ -19,6 +19,7 @@ import {
   EmptyState,
   ErrorBanner,
   Input,
+  LoadingOverlay,
   Modal,
   Select,
   SkeletonList,
@@ -107,6 +108,8 @@ export function ExamsManagerClient() {
   });
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const [manualPending, setManualPending] = useState<{
@@ -162,7 +165,10 @@ export function ExamsManagerClient() {
     }
   }, [showToast]);
 
-  const loadExams = useCallback(async () => {
+  const loadExams = useCallback(async (options?: { silent?: boolean }) => {
+    // Interaksi (pill/filter/cari/halaman/refresh manual) menampilkan
+    // indikator; auto-refresh berkala diam. Load pertama memakai skeleton.
+    if (!options?.silent && hasLoadedRef.current) setRefreshing(true);
     setError(null);
     const params = new URLSearchParams({
       page: String(page),
@@ -182,10 +188,12 @@ export function ExamsManagerClient() {
       const json = await res.json();
       setExams(json.items ?? []);
       setTotal(json.total ?? 0);
+      hasLoadedRef.current = true;
     } catch {
       setError("Gagal memuat daftar jadwal ujian.");
     } finally {
       setLoading(false);
+      if (!options?.silent) setRefreshing(false);
     }
   }, [page, pubFilter, debouncedQ, classFilter, dateFilter, selectedDate]);
 
@@ -558,9 +566,20 @@ export function ExamsManagerClient() {
 
 
       {error && (
-        <ErrorBanner title="Kesalahan" message={error} onRetry={loadExams} />
+        <ErrorBanner title="Kesalahan" message={error} onRetry={() => loadExams()} />
       )}
 
+      <div className="relative" aria-busy={loading || refreshing || q !== debouncedQ}>
+        {(refreshing || q !== debouncedQ) && !loading ? (
+          <LoadingOverlay label="Memuat jadwal ujian…" />
+        ) : null}
+        <div
+          className={
+            refreshing || q !== debouncedQ
+              ? "opacity-60 transition-opacity"
+              : "transition-opacity"
+          }
+        >
       {loading ? (
         <SkeletonList rows={4} />
       ) : exams.length === 0 ? (
@@ -886,7 +905,7 @@ export function ExamsManagerClient() {
                 type="button"
                 size="sm"
                 variant="secondary"
-                disabled={page <= 1}
+                disabled={page <= 1 || refreshing}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
                 Sebelumnya
@@ -895,7 +914,7 @@ export function ExamsManagerClient() {
                 type="button"
                 size="sm"
                 variant="secondary"
-                disabled={page >= totalPages}
+                disabled={page >= totalPages || refreshing}
                 onClick={() => setPage((p) => p + 1)}
               >
                 Berikutnya
@@ -904,6 +923,8 @@ export function ExamsManagerClient() {
           </div>
         </>
       )}
+        </div>
+      </div>
 
       {/* Create / Edit Exam Modal */}
       <Modal
