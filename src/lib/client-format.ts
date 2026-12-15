@@ -6,14 +6,12 @@ export function formatWibClock(epochMs: number, _timeZone = "Asia/Jakarta"): str
   const parts = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
     hour12: false,
     timeZone: WIB_TIME_ZONE,
   }).formatToParts(date);
   const h = parts.find((p) => p.type === "hour")?.value ?? "00";
   const m = parts.find((p) => p.type === "minute")?.value ?? "00";
-  const s = parts.find((p) => p.type === "second")?.value ?? "00";
-  return `${h}:${m}:${s} WIB`;
+  return `${h}:${m} WIB`;
 }
 
 export function formatWibDateFull(

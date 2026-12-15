@@ -854,11 +854,6 @@ export function StudentPortalClient({
               </h1>
               <p className="truncate text-xs font-medium text-[#5B524B]">
                 {bootstrap.school.name}
-                {bootstrap.activeAcademicYear && bootstrap.activeSemester ? (
-                  <span className="hidden sm:inline">
-                    {` • ${bootstrap.activeAcademicYear.name} (${bootstrap.activeSemester.name})`}
-                  </span>
-                ) : null}
               </p>
             </div>
           </div>
