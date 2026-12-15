@@ -4,7 +4,6 @@ import { z } from "zod";
 import type { AppDatabase } from "@/db";
 import { checkDatabaseHealth } from "@/db";
 import {
-  allowedDomains,
   users,
 } from "@/db/schema";
 import {
@@ -20,7 +19,6 @@ import {
   SESSION_COOKIE_NAME,
   verifyPassword,
 } from "@/lib/auth";
-import { probeTargetUrlSafe } from "@/lib/link-security";
 import { formatJakartaDate, formatJakartaTimeRange } from "@/lib/scheduling";
 import { writeAuditLog } from "@/services/audit";
 import {
@@ -442,28 +440,5 @@ export async function handleOperatorExamOverride(
   }
 }
 
-export async function handleOperatorCheckLink(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const body = await request.json().catch(() => null);
-  const url = typeof body?.url === "string" ? body.url : "";
-  const domains = await db
-    .select({ domain: allowedDomains.domain })
-    .from(allowedDomains)
-    .where(eq(allowedDomains.isActive, true));
-  const allowlist = domains.map((d) => d.domain);
-
-  const result = await probeTargetUrlSafe(url, allowlist);
-  const status = result.reachable
-    ? 200
-    : result.statusCode !== undefined
-      ? 200
-      : 400;
-  return jsonNoStore(result, status);
-}
 
 export * from "./route-handlers-operator";

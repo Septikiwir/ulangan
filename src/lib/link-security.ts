@@ -1,4 +1,3 @@
-import dns from "node:dns/promises";
 import net from "node:net";
 
 export type UrlValidationResult =
@@ -75,21 +74,12 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
   return true;
 }
 
-export function isDomainAllowed(hostname: string, allowlist: string[]): boolean {
-  const host = hostname.trim().toLowerCase().replace(/\.+$/, "");
-  if (!host) return false;
-
-  return allowlist.some((entry) => {
-    const clean = entry.trim().toLowerCase().replace(/^\*\./, "").replace(/\.+$/, "");
-    if (!clean) return false;
-    return host === clean || host.endsWith(`.${clean}`);
-  });
-}
-
-export function validateTargetUrl(
-  rawUrl: string,
-  allowlist: string[]
-): UrlValidationResult {
+/**
+ * Validates an operator-entered exam link. Any public HTTPS domain is
+ * allowed; dangerous schemes, embedded credentials, and internal/private
+ * hosts are rejected (anti-XSS / anti-SSRF).
+ */
+export function validateTargetUrl(rawUrl: string): UrlValidationResult {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
     return { valid: false, error: "URL ujian wajib diisi." };
@@ -139,110 +129,12 @@ export function validateTargetUrl(
         error: "Alamat IP internal/privat tidak diizinkan.",
       };
     }
-    if (!isDomainAllowed(hostname, allowlist)) {
-      return {
-        valid: false,
-        error: "Alamat IP langsung tidak termasuk dalam daftar domain yang diizinkan.",
-      };
-    }
   }
 
-  if (allowlist.length > 0 && !isDomainAllowed(hostname, allowlist)) {
-    return {
-      valid: false,
-      error: `Domain "${hostname}" belum terdaftar pada allowlist sekolah.`,
-    };
-  }
 
   return {
     valid: true,
     normalizedUrl: parsed.toString(),
     hostname,
   };
-}
-
-export interface LinkProbeResult {
-  reachable: boolean;
-  statusCode?: number;
-  message: string;
-}
-
-/**
- * Performs an SSRF-safe server-side reachability check:
- * validates HTTPS + allowlist, resolves DNS first, verifies all resolved IPs are public,
- * and avoids following automatic redirects.
- */
-export async function probeTargetUrlSafe(
-  rawUrl: string,
-  allowlist: string[]
-): Promise<LinkProbeResult> {
-  const check = validateTargetUrl(rawUrl, allowlist);
-  if (!check.valid) {
-    return { reachable: false, message: check.error };
-  }
-
-  try {
-    if (net.isIP(check.hostname) === 0) {
-      const records = await dns.lookup(check.hostname, { all: true });
-      if (records.length === 0) {
-        return { reachable: false, message: "Domain tidak dapat di-resolve oleh DNS." };
-      }
-      for (const rec of records) {
-        if (isPrivateOrReservedIp(rec.address)) {
-          return {
-            reachable: false,
-            message: "Domain mengarah ke alamat IP internal yang diblokir (SSRF protection).",
-          };
-        }
-      }
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
-    try {
-      const res = await fetch(check.normalizedUrl, {
-        method: "HEAD",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { "User-Agent": "PortalUjianSekolah-LinkChecker/1.0" },
-      });
-      if (res.status >= 200 && res.status < 400) {
-        return {
-          reachable: true,
-          statusCode: res.status,
-          message: `Link valid dan merespons (HTTP ${res.status}).`,
-        };
-      }
-      // Some platforms (e.g. Google Forms) reject HEAD with 405; try minimal GET
-      if (res.status === 405 || res.status === 403) {
-        const getRes = await fetch(check.normalizedUrl, {
-          method: "GET",
-          redirect: "manual",
-          signal: controller.signal,
-          headers: { "User-Agent": "PortalUjianSekolah-LinkChecker/1.0" },
-        });
-        const ok = getRes.status >= 200 && getRes.status < 400;
-        return {
-          reachable: ok,
-          statusCode: getRes.status,
-          message: ok
-            ? `Link valid dan dapat dijangkau (HTTP ${getRes.status}).`
-            : `Server tujuan mengembalikan HTTP ${getRes.status}.`,
-        };
-      }
-      return {
-        reachable: false,
-        statusCode: res.status,
-        message: `Server tujuan mengembalikan status HTTP ${res.status}.`,
-      };
-    } finally {
-      clearTimeout(timer);
-    }
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Gagal menghubungi URL tujuan.";
-    return {
-      reachable: false,
-      message: `Format & domain valid, namun server belum dapat menjangkau URL: ${msg}`,
-    };
-  }
 }

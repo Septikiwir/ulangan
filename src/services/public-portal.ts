@@ -3,7 +3,6 @@ import type { AppDatabase } from "@/db";
 import {
   academicYears,
   accessLogs,
-  allowedDomains,
   classes,
   examClasses,
   exams,
@@ -72,7 +71,6 @@ interface PortalCacheBundle {
     Omit<Awaited<ReturnType<typeof loadBootstrapFromDb>>, "serverTime">
   >;
   classSchedule: CoalescedCache<number, CachedScheduleData>;
-  allowlist: CoalescedCache<string, string[]>;
   examRedirectMeta: CoalescedCache<string, LiveExamLookup | null>;
   preparedExamByPublicId: ReturnType<typeof buildPreparedExamQuery>;
   preparedClassesByExamId: ReturnType<typeof buildPreparedExamClassesQuery>;
@@ -108,7 +106,6 @@ function getCacheBundle(db: AppDatabase): PortalCacheBundle {
       epoch: currentEpoch,
       bootstrap: createCoalescedCache(15_000),
       classSchedule: createCoalescedCache(5_000),
-      allowlist: createCoalescedCache(30_000),
       examRedirectMeta: createCoalescedCache(1_500),
       preparedExamByPublicId: buildPreparedExamQuery(db),
       preparedClassesByExamId: buildPreparedExamClassesQuery(db),
@@ -120,7 +117,6 @@ function getCacheBundle(db: AppDatabase): PortalCacheBundle {
     bundle.epoch = currentEpoch;
     bundle.bootstrap.invalidateAll();
     bundle.classSchedule.invalidateAll();
-    bundle.allowlist.invalidateAll();
     bundle.examRedirectMeta.invalidateAll();
   }
 
@@ -567,15 +563,7 @@ export async function authorizeAndLogExamAccess(
     };
   }
 
-  const allowlist = await bundle.allowlist.getOrLoad("domains", async () => {
-    const domains = await db
-      .select({ domain: allowedDomains.domain })
-      .from(allowedDomains)
-      .where(eq(allowedDomains.isActive, true));
-    return domains.map((d) => d.domain);
-  });
-
-  const urlCheck = validateTargetUrl(exam.targetUrl, allowlist);
+  const urlCheck = validateTargetUrl(exam.targetUrl);
   if (!urlCheck.valid) {
     await recordAccessLog(db, {
       examId: exam.id,

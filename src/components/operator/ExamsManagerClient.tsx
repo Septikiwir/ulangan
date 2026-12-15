@@ -9,9 +9,6 @@ import {
   RotateCcw,
   Edit3,
   ExternalLink,
-  Link2,
-  CheckCircle2,
-  AlertTriangle,
   CalendarClock,
   Trash2,
 } from "lucide-react";
@@ -111,11 +108,6 @@ export function ExamsManagerClient() {
   const [formEndLocal, setFormEndLocal] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const [linkCheckResult, setLinkCheckResult] = useState<{
-    reachable: boolean;
-    message: string;
-  } | null>(null);
-  const [checkingLink, setCheckingLink] = useState(false);
 
   const loadRefs = useCallback(async () => {
     const [clsRes, subjRes, setRes] = await Promise.all([
@@ -180,7 +172,6 @@ export function ExamsManagerClient() {
     const now = Date.now();
     setFormStartLocal(toJakartaInputValue(new Date(now + 15 * 60_000).toISOString()));
     setFormEndLocal(toJakartaInputValue(new Date(now + 135 * 60_000).toISOString()));
-    setLinkCheckResult(null);
     setModalOpen(true);
   }
 
@@ -193,32 +184,7 @@ export function ExamsManagerClient() {
     setFormUrl(exam.targetUrl);
     setFormStartLocal(toJakartaInputValue(exam.startAt));
     setFormEndLocal(toJakartaInputValue(exam.endAt));
-    setLinkCheckResult(null);
     setModalOpen(true);
-  }
-
-  async function handleCheckLink() {
-    setCheckingLink(true);
-    setLinkCheckResult(null);
-    try {
-      const res = await fetch("/api/operator/exams/check-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: formUrl }),
-      });
-      const json = await res.json();
-      setLinkCheckResult({
-        reachable: Boolean(json.reachable),
-        message: json.message || "Pemeriksaan selesai.",
-      });
-    } catch {
-      setLinkCheckResult({
-        reachable: false,
-        message: "Gagal memeriksa link.",
-      });
-    } finally {
-      setCheckingLink(false);
-    }
   }
 
   async function handleSaveExam(e: React.FormEvent) {
@@ -894,9 +860,9 @@ export function ExamsManagerClient() {
 
             <div className="sm:col-span-2">
               <label htmlFor="ex-url" className="mb-1 block text-xs font-bold">
-                Link Ujian (HTTPS & Domain Terdaftar)
+                Link Ujian (HTTPS)
               </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div>
                 <Input
                   id="ex-url"
                   type="url"
@@ -905,30 +871,7 @@ export function ExamsManagerClient() {
                   onChange={(e) => setFormUrl(e.target.value)}
                   placeholder="https://docs.google.com/forms/d/e/..."
                 />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handleCheckLink}
-                  disabled={checkingLink}
-                >
-                  <Link2 className="h-4 w-4" aria-hidden="true" />
-                  {checkingLink ? "Memeriksa..." : "Cek Link"}
-                </Button>
               </div>
-              {linkCheckResult && (
-                <p
-                  className={`mt-1.5 flex items-center gap-1.5 text-xs font-bold ${
-                    linkCheckResult.reachable ? "text-[#1E4343]" : "text-[#9A3412]"
-                  }`}
-                >
-                  {linkCheckResult.reachable ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                  )}
-                  {linkCheckResult.message}
-                </p>
-              )}
             </div>
 
             <div className="sm:col-span-2 grid grid-cols-2 gap-2.5 sm:gap-4">

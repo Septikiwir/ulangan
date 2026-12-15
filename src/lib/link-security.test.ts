@@ -1,48 +1,39 @@
 import { describe, it, expect } from "vitest";
-import {
-  validateTargetUrl,
-  isPrivateOrReservedIp,
-  isDomainAllowed,
-} from "./link-security";
+import { validateTargetUrl, isPrivateOrReservedIp } from "./link-security";
 
-describe("validateTargetUrl (HTTPS + allowlist + anti-XSS/SSRF)", () => {
-  const allowlist = ["docs.google.com", "forms.gle", "quizizz.com"];
+describe("validateTargetUrl (HTTPS + anti-XSS/SSRF)", () => {
 
   it("rejects dangerous schemes like javascript:, data:, file:, and plain http:", () => {
-    expect(validateTargetUrl("javascript:alert(1)", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("file:///etc/passwd", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("data:text/html,<h1>x</h1>", allowlist).valid).toBe(false);
+    expect(validateTargetUrl("javascript:alert(1)").valid).toBe(false);
+    expect(validateTargetUrl("file:///etc/passwd").valid).toBe(false);
+    expect(validateTargetUrl("data:text/html,<h1>x</h1>").valid).toBe(false);
     expect(
-      validateTargetUrl("http://docs.google.com/forms/d/123", allowlist).valid
+      validateTargetUrl("http://docs.google.com/forms/d/123").valid
     ).toBe(false);
   });
 
   it("rejects localhost, loopback, and private network literal IPs", () => {
-    expect(validateTargetUrl("https://localhost/exam", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("https://127.0.0.1/exam", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("https://10.0.0.5/exam", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("https://192.168.1.1/exam", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("https://169.254.169.254/latest", allowlist).valid).toBe(false);
-    expect(validateTargetUrl("https://[::1]/exam", allowlist).valid).toBe(false);
+    expect(validateTargetUrl("https://localhost/exam").valid).toBe(false);
+    expect(validateTargetUrl("https://127.0.0.1/exam").valid).toBe(false);
+    expect(validateTargetUrl("https://10.0.0.5/exam").valid).toBe(false);
+    expect(validateTargetUrl("https://192.168.1.1/exam").valid).toBe(false);
+    expect(validateTargetUrl("https://169.254.169.254/latest").valid).toBe(false);
+    expect(validateTargetUrl("https://[::1]/exam").valid).toBe(false);
   });
 
-  it("rejects lookalike suffix domains not matching exact or valid subdomain", () => {
-    expect(isDomainAllowed("evil-docs.google.com", allowlist)).toBe(false);
-    expect(isDomainAllowed("docs.google.com.evil.com", allowlist)).toBe(false);
-    expect(isDomainAllowed("forms.quizizz.com", allowlist)).toBe(true);
-    expect(isDomainAllowed("DOCS.GOOGLE.COM", allowlist)).toBe(true);
+  it("accepts any public HTTPS domain (no allowlist)", () => {
+    expect(validateTargetUrl("https://quizizz.com/join/123").valid).toBe(true);
+    expect(validateTargetUrl("https://forms.office.com/r/abc").valid).toBe(true);
   });
 
-  it("accepts valid HTTPS URL on allowlisted domain and strips embedded credentials", () => {
+  it("accepts valid HTTPS URL and rejects embedded credentials", () => {
     const withCreds = validateTargetUrl(
-      "https://user:pass@docs.google.com/forms/d/e/1FAIpQLSc",
-      allowlist
+      "https://user:pass@docs.google.com/forms/d/e/1FAIpQLSc"
     );
     expect(withCreds.valid).toBe(false);
 
     const ok = validateTargetUrl(
-      "https://docs.google.com/forms/d/e/1FAIpQLSc/viewform",
-      allowlist
+      "https://docs.google.com/forms/d/e/1FAIpQLSc/viewform"
     );
     expect(ok).toEqual({
       valid: true,

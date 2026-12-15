@@ -4,14 +4,13 @@ import type { AppDatabase } from "@/db";
 import {
   academicYears,
   accessLogs,
-  allowedDomains,
   classes,
   exams,
   semesters,
   subjects,
   systemSettings,
 } from "@/db/schema";
-import { broadcastPortalEvent, bumpPortalCacheEpoch } from "@/lib/events";
+import { broadcastPortalEvent } from "@/lib/events";
 import { compareGradeLevels } from "@/lib/scheduling";
 import { writeAuditLog } from "@/services/audit";
 import {
@@ -554,7 +553,7 @@ export async function handleOperatorAnalytics(
   });
 }
 
-// ---------- Settings, Academic Years, Semesters, Allowed Domains ----------
+// ---------- Settings, Academic Years, Semesters ----------
 
 export async function handleOperatorSettingsGet(
   request: Request,
@@ -569,16 +568,11 @@ export async function handleOperatorSettingsGet(
     .from(academicYears)
     .orderBy(desc(academicYears.name));
   const semRows = await db.select().from(semesters).orderBy(asc(semesters.id));
-  const domains = await db
-    .select()
-    .from(allowedDomains)
-    .orderBy(asc(allowedDomains.domain));
 
   return jsonNoStore({
     settings,
     academicYears: years,
     semesters: semRows,
-    allowedDomains: domains,
   });
 }
 
@@ -725,69 +719,3 @@ export async function handleOperatorSemesterActivate(
   return jsonNoStore({ ok: true }, 200);
 }
 
-export async function handleOperatorDomainCreate(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const schema = z.object({
-    domain: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/),
-    label: z.string().trim().max(80).optional(),
-  });
-  const body = await request.json().catch(() => null);
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return jsonNoStore(
-      { error: "Format domain allowlist tidak valid (contoh: docs.google.com)." },
-      400
-    );
-  }
-
-  try {
-    const [created] = await db
-      .insert(allowedDomains)
-      .values({
-        domain: parsed.data.domain,
-        label: parsed.data.label || null,
-        isActive: true,
-      })
-      .returning();
-
-    await writeAuditLog(db, {
-      userId: auth.session.user.id,
-      action: "DOMAIN_ALLOWLIST_ADD",
-      entityType: "allowed_domain",
-      entityId: created.id,
-      newValue: created,
-    });
-    bumpPortalCacheEpoch();
-    return jsonNoStore({ domain: created }, 201);
-  } catch {
-    return jsonNoStore({ error: "Domain sudah ada di allowlist." }, 409);
-  }
-}
-
-export async function handleOperatorDomainDelete(
-  request: Request,
-  domainId: number,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  await db.delete(allowedDomains).where(eq(allowedDomains.id, domainId));
-  await writeAuditLog(db, {
-    userId: auth.session.user.id,
-    action: "DOMAIN_ALLOWLIST_DELETE",
-    entityType: "allowed_domain",
-    entityId: domainId,
-  });
-  bumpPortalCacheEpoch();
-  return jsonNoStore({ ok: true }, 200);
-}
