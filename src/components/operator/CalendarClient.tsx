@@ -312,9 +312,13 @@ export function CalendarClient({
               <button
                 type="button"
                 onClick={goToday}
-                className="min-h-[38px] rounded-full px-4 text-xs font-extrabold text-[#24181C] hover:bg-[#FAF9F6] cursor-pointer"
+                title="Kembali ke hari ini"
+                aria-label={`Tanggal terpilih ${Number(
+                  selectedDayKey.slice(8, 10)
+                )}. Klik untuk kembali ke hari ini`}
+                className="min-h-[38px] min-w-[64px] rounded-full px-4 text-sm font-extrabold tabular-nums text-[#24181C] hover:bg-[#FAF9F6] cursor-pointer"
               >
-                Hari Ini
+                {Number(selectedDayKey.slice(8, 10))}
               </button>
               <button
                 type="button"
