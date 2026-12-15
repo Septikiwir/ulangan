@@ -172,7 +172,6 @@ export function ExamsManagerClient() {
     const now = Date.now();
     setFormStartLocal(toJakartaInputValue(new Date(now + 15 * 60_000).toISOString()));
     setFormEndLocal(toJakartaInputValue(new Date(now + 135 * 60_000).toISOString()));
-    setLinkCheckResult(null);
     setModalOpen(true);
   }
 
@@ -185,7 +184,6 @@ export function ExamsManagerClient() {
     setFormUrl(exam.targetUrl);
     setFormStartLocal(toJakartaInputValue(exam.startAt));
     setFormEndLocal(toJakartaInputValue(exam.endAt));
-    setLinkCheckResult(null);
     setModalOpen(true);
   }
 
