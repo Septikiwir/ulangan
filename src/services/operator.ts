@@ -478,12 +478,9 @@ export async function listOperatorExams(
   }
 
   // Filter tanggal (WIB): TODAY/TOMORROW/THIS_WEEK/DATE = irisan interval
-  // [startAt, endAt) dengan hari/minggu tersebut; PAST = endAt sudah lewat
-  // (termasuk ujian yang ditutup manual setelah jam tutupnya lewat).
+  // [startAt, endAt) dengan hari/minggu tersebut.
   const dateFilter = opts.dateFilter?.toUpperCase();
-  if (dateFilter === "PAST") {
-    conditions.push(lte(exams.endAt, nowUtc));
-  } else if (dateFilter && dateFilter !== "ALL") {
+  if (dateFilter && dateFilter !== "ALL") {
     const range = getJakartaDateFilterRange(dateFilter, nowUtc, opts.date);
     if (range) {
       conditions.push(lt(exams.startAt, range.end));

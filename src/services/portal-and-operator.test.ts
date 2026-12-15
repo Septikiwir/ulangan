@@ -272,7 +272,7 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     // Minggu yang sama (Senin 7 - Minggu 13 Des), bukan hari ini/besok.
     await mk("Minggu Ini Saja", "2026-12-12T01:00:00Z", "2026-12-12T03:00:00Z");
     await mk("Minggu Depan", "2026-12-15T01:00:00Z", "2026-12-15T03:00:00Z");
-    await mk("Sudah Lewat", "2026-12-08T01:00:00Z", "2026-12-08T03:00:00Z");
+    await mk("Kemarin", "2026-12-08T01:00:00Z", "2026-12-08T03:00:00Z");
 
     const names = async (dateFilter: string, date?: string) => {
       const res = await listOperatorExams(db, {
@@ -290,11 +290,10 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     expect(await names("THIS_WEEK")).toEqual([
       "Besok",
       "Hari Ini",
+      "Kemarin",
       "Minggu Ini Saja",
       "Multi Hari",
-      "Sudah Lewat",
     ]);
-    expect(await names("PAST")).toEqual(["Sudah Lewat"]);
     expect(await names("DATE", "2026-12-12")).toEqual(["Minggu Ini Saja"]);
     expect(await names("DATE", "2026-12-10")).toEqual(["Besok", "Multi Hari"]);
     expect(await names("DATE", "bukan-tanggal")).toEqual([]);

@@ -172,7 +172,6 @@ export type ExamDateFilter =
   | "TODAY"
   | "TOMORROW"
   | "THIS_WEEK"
-  | "PAST"
   | "DATE";
 
 const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -200,8 +199,7 @@ export function jakartaDateKeyStartUtc(dateKey: string): Date | null {
  * Rentang [start, end) WIB untuk filter tanggal ujian operator.
  * TODAY/TOMORROW/THIS_WEEK/DATE adalah irisan interval ujian dengan
  * hari/minggu WIB tersebut (ujian multi-hari muncul di hari tengah).
- * PAST dan ALL tidak punya rentang (null): PAST ditangani pemanggil
- * sebagai endAt <= sekarang, ALL tanpa filter.
+ * ALL (dan nilai tak dikenal) tidak punya rentang (null): tanpa filter.
  */
 export function getJakartaDateFilterRange(
   filter: string | undefined,
