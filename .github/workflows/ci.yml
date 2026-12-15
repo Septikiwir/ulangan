@@ -22,7 +22,6 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       # Ephemeral, CI-only values. No production secrets are used here.
       DATABASE_URL: pglite://.data/pglite-ci
-      APP_SECRET: ci-only-secret-not-for-production-0123456789
       APP_ORIGIN: http://localhost:3000
       ALLOW_INSECURE_COOKIE: "true"
     steps:
@@ -37,6 +36,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
 
       - name: Typecheck
         run: npm run typecheck
