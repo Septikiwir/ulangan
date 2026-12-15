@@ -1331,11 +1331,22 @@ export function StudentPortalClient({
                               <StatusBadge status={exam.effectiveStatus} reasonCode={exam.reasonCode} />
                             </div>
 
-                            {exam.description && (
-                              <p className="mt-3 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
-                                {exam.description}
-                              </p>
-                            )}
+                            {(() => {
+                              const note = isEnded
+                                ? "Ujian telah selesai. Jika kamu belum sempat mengerjakan, hubungi gurumu untuk meminta kesempatan susulan."
+                                : exam.effectiveStatus === "CLOSED"
+                                  ? "Ujian sedang ditutup oleh guru. Hubungi gurumu jika kamu merasa seharusnya sudah bisa mengerjakan."
+                                  : exam.effectiveStatus === "POSTPONED"
+                                    ? "Ujian ditunda. Pantau jadwal terbaru atau tanyakan kepada gurumu."
+                                    : exam.effectiveStatus === "CANCELLED"
+                                      ? "Ujian dibatalkan. Hubungi gurumu untuk informasi lebih lanjut."
+                                      : exam.description;
+                              return note ? (
+                                <p className="mt-3 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
+                                  {note}
+                                </p>
+                              ) : null;
+                            })()}
 
                             {isScheduled && (
                               <p className="mt-2.5 text-xs font-bold text-[#8C4A08] tabular-nums">
