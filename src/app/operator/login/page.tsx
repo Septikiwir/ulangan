@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Lock, ArrowLeft, KeyRound, ShieldAlert } from "lucide-react";
-import { Button, Input, Modal } from "@/components/ui/Primitives";
+import { Lock, ArrowLeft, ShieldAlert } from "lucide-react";
+import { Button, Input } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/ToastProvider";
 
 export default function OperatorLoginPage() {
@@ -16,12 +16,6 @@ export default function OperatorLoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetEmail, setResetEmail] = useState("");
-  const [resetToken, setResetToken] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
-  const [resetLoading, setResetLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,54 +42,6 @@ export default function OperatorLoginPage() {
       setError("Gagal menghubungi server autentikasi.");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleResetRequest(e: React.FormEvent) {
-    e.preventDefault();
-    setResetLoading(true);
-    try {
-      const res = await fetch("/api/auth/password-reset/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: resetEmail }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Gagal meminta reset password.", "error");
-        return;
-      }
-      if (data.devResetToken) {
-        setResetToken(data.devResetToken);
-      }
-      setResetStep("confirm");
-      showToast(data.message || "Token reset password siap digunakan.", "info");
-    } finally {
-      setResetLoading(false);
-    }
-  }
-
-  async function handleResetConfirm(e: React.FormEvent) {
-    e.preventDefault();
-    setResetLoading(true);
-    try {
-      const res = await fetch("/api/auth/password-reset/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: resetToken, newPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Token reset tidak valid.", "error");
-        return;
-      }
-      showToast("Password berhasil diperbarui. Silakan login.", "success");
-      setResetOpen(false);
-      setResetStep("request");
-      setResetToken("");
-      setNewPassword("");
-    } finally {
-      setResetLoading(false);
     }
   }
 
@@ -188,110 +134,13 @@ export default function OperatorLoginPage() {
               </Button>
             </form>
 
-            <div className="mt-5 flex items-center justify-between border-t border-[#E0D9CE] pt-4 text-xs">
-              <button
-                type="button"
-                onClick={() => setResetOpen(true)}
-                className="inline-flex items-center gap-1.5 font-extrabold text-[#382429] hover:underline cursor-pointer"
-              >
-                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                Lupa password?
-              </button>
-              <span className="text-[#5B524B]">Cookie HttpOnly Aktif</span>
-            </div>
+            <p className="mt-5 border-t border-[#E0D9CE] pt-4 text-xs text-[#5B524B]">
+              Lupa password? Hubungi admin server untuk reset password operator.
+            </p>
           </div>
         </main>
       </div>
 
-      <Modal
-        open={resetOpen}
-        title="Reset Password Operator"
-        onClose={() => setResetOpen(false)}
-        maxWidth="max-w-md"
-      >
-        {resetStep === "request" ? (
-          <form onSubmit={handleResetRequest} className="space-y-4">
-            <p className="text-sm text-[#5B524B]">
-              Masukkan email operator yang terdaftar untuk membuat token reset
-              password sekali pakai.
-            </p>
-            <div>
-              <label
-                htmlFor="reset-email"
-                className="mb-1.5 block text-xs font-bold"
-              >
-                Email Operator
-              </label>
-              <Input
-                id="reset-email"
-                type="email"
-                required
-                value={resetEmail}
-                onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="pijah@smp4.mhs"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setResetOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" disabled={resetLoading}>
-                {resetLoading ? "Memproses..." : "Kirim Token Reset"}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <form onSubmit={handleResetConfirm} className="space-y-4">
-            <div>
-              <label
-                htmlFor="reset-token"
-                className="mb-1.5 block text-xs font-bold"
-              >
-                Token Reset
-              </label>
-              <Input
-                id="reset-token"
-                type="text"
-                required
-                value={resetToken}
-                onChange={(e) => setResetToken(e.target.value)}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="reset-new-pw"
-                className="mb-1.5 block text-xs font-bold"
-              >
-                Password Baru (minimal 8 karakter)
-              </label>
-              <Input
-                id="reset-new-pw"
-                type="password"
-                minLength={8}
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setResetStep("request")}
-              >
-                Kembali
-              </Button>
-              <Button type="submit" variant="lime" disabled={resetLoading}>
-                {resetLoading ? "Menyimpan..." : "Simpan Password Baru"}
-              </Button>
-            </div>
-          </form>
-        )}
-      </Modal>
     </div>
   );
 }

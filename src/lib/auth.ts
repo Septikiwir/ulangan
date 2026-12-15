@@ -6,7 +6,6 @@ import {
   users,
   sessions,
   loginRateLimits,
-  passwordResetTokens,
 } from "@/db/schema";
 
 export const SESSION_COOKIE_NAME = "portal_operator_session";
@@ -172,64 +171,6 @@ export async function clearLoginRateLimit(
   key: string
 ): Promise<void> {
   await db.delete(loginRateLimits).where(eq(loginRateLimits.key, key));
-}
-
-export async function createPasswordResetToken(
-  db: AppDatabase,
-  userId: number,
-  ttlMinutes = 30
-): Promise<string> {
-  const rawToken = generateRandomToken(32);
-  const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
-  await db.insert(passwordResetTokens).values({
-    userId,
-    tokenHash: hashToken(rawToken),
-    expiresAt,
-  });
-  return rawToken;
-}
-
-export async function consumePasswordResetToken(
-  db: AppDatabase,
-  rawToken: string,
-  newPassword: string
-): Promise<{ ok: boolean; userId?: number; error?: string }> {
-  const tokenHash = hashToken(rawToken);
-  const now = new Date();
-  const nextPasswordHash = await hashPassword(newPassword);
-
-  return db.transaction(async (tx) => {
-    const rows = await tx
-      .select()
-      .from(passwordResetTokens)
-      .where(
-        and(
-          eq(passwordResetTokens.tokenHash, tokenHash),
-          isNull(passwordResetTokens.usedAt),
-          gt(passwordResetTokens.expiresAt, now)
-        )
-      )
-      .limit(1);
-
-    const tokenRow = rows[0];
-    if (!tokenRow) {
-      return { ok: false, error: "Token reset password tidak valid atau kedaluwarsa." };
-    }
-
-    await tx
-      .update(passwordResetTokens)
-      .set({ usedAt: now })
-      .where(eq(passwordResetTokens.id, tokenRow.id));
-
-    await tx
-      .update(users)
-      .set({ passwordHash: nextPasswordHash, updatedAt: now })
-      .where(eq(users.id, tokenRow.userId));
-
-    await tx.delete(sessions).where(eq(sessions.userId, tokenRow.userId));
-
-    return { ok: true, userId: tokenRow.userId };
-  });
 }
 
 export function isSameOriginRequest(request: Request): boolean {
