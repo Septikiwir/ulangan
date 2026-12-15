@@ -12,7 +12,6 @@ import {
   handleOperatorLogin,
   handleOperatorClassesList,
   handleOperatorExamOverride,
-  handleOperatorCheckLink,
 } from "@/lib/route-handlers";
 
 describe("HTTP Route Handlers & Security Enforcement", () => {
@@ -69,7 +68,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
     const cookieHeader = setCookie.split(";")[0];
 
     const evilReq = new Request(
-      "http://localhost:3000/api/operator/exams/check-link",
+      "http://localhost:3000/api/operator/exams/1/override",
       {
         method: "POST",
         headers: {
@@ -78,10 +77,10 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
           origin: "https://attacker.example",
           cookie: cookieHeader,
         },
-        body: JSON.stringify({ url: "https://docs.google.com/forms/d/1" }),
+        body: JSON.stringify({ accessMode: "FORCE_OPEN" }),
       }
     );
-    const evilRes = await handleOperatorCheckLink(evilReq, db);
+    const evilRes = await handleOperatorExamOverride(evilReq, 1, db);
     expect(evilRes.status).toBe(403);
   });
 
@@ -200,40 +199,29 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
     expect(closedRes.headers.get("location")).toBeNull();
   });
 
-  it("rejects SSRF internal URL in link checker endpoint", async () => {
-    const loginRes = await handleOperatorLogin(
-      new Request("http://localhost:3000/api/auth/login", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          host: "localhost:3000",
-          origin: "http://localhost:3000",
-        },
-        body: JSON.stringify({
-          identifier: "pijah@smp4.mhs",
-          password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
-        }),
-      }),
-      db
-    );
-    const cookie = (loginRes.headers.get("set-cookie") || "").split(";")[0];
-
-    const ssrfRes = await handleOperatorCheckLink(
-      new Request("http://localhost:3000/api/operator/exams/check-link", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          host: "localhost:3000",
-          origin: "http://localhost:3000",
-          cookie,
-        },
-        body: JSON.stringify({ url: "https://169.254.169.254/latest/meta-data" }),
-      }),
-      db
-    );
-    expect(ssrfRes.status).toBe(400);
-    const body = await ssrfRes.json();
-    expect(body.reachable).toBe(false);
+  it("rejects SSRF internal target URL when creating an exam", async () => {
+    await expect(
+      createExamRecord(db, operatorId, {
+        name: "Ujian SSRF",
+        subjectId,
+        semesterId,
+        targetUrl: "https://169.254.169.254/latest/meta-data",
+        startAt: new Date(Date.now() + 60_000),
+        endAt: new Date(Date.now() + 3_600_000),
+        classIds: [class7aId],
+      })
+    ).rejects.toThrow();
+    await expect(
+      createExamRecord(db, operatorId, {
+        name: "Ujian XSS",
+        subjectId,
+        semesterId,
+        targetUrl: "javascript:alert(1)",
+        startAt: new Date(Date.now() + 60_000),
+        endAt: new Date(Date.now() + 3_600_000),
+        classIds: [class7aId],
+      })
+    ).rejects.toThrow();
   });
 
   it("serves bootstrap payload with classes and school info", async () => {

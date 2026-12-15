@@ -10,7 +10,7 @@ import {
   subjects,
   systemSettings,
 } from "@/db/schema";
-import { broadcastPortalEvent, bumpPortalCacheEpoch } from "@/lib/events";
+import { broadcastPortalEvent } from "@/lib/events";
 import { compareGradeLevels } from "@/lib/scheduling";
 import { writeAuditLog } from "@/services/audit";
 import {
