@@ -764,7 +764,7 @@ export function ExamsManagerClient() {
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label htmlFor="ex-subj" className="mb-1 block text-xs font-bold">
                 Mata Pelajaran
               </label>
