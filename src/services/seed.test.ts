@@ -14,6 +14,7 @@ describe("ensureSeedData (idempotent synthetic seed)", () => {
   let db: AppDatabase;
 
   beforeEach(async () => {
+    process.env.SEED_ADMIN_PASSWORD = "TestOperator#2026";
     db = await createTestDb();
   });
 

@@ -23,6 +23,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
   let class7aId: number;
 
   beforeEach(async () => {
+    process.env.SEED_ADMIN_PASSWORD = "TestOperator#2026";
     db = await createTestDb();
     await ensureSeedData(db);
     const [op] = await db.select().from(users).limit(1);
@@ -58,8 +59,8 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
         origin: "http://localhost:3000",
       },
       body: JSON.stringify({
-        identifier: "operator",
-        password: process.env.SEED_ADMIN_PASSWORD || "OperatorUjian#2026",
+        identifier: "pijah@smp4.mhs",
+        password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
       }),
     });
     const loginRes = await handleOperatorLogin(loginReq, db);
@@ -94,7 +95,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
           host: "localhost:3000",
           origin: "http://localhost:3000",
         },
-        body: JSON.stringify({ identifier: "operator", password: "wrong-password" }),
+        body: JSON.stringify({ identifier: "pijah@smp4.mhs", password: "wrong-password" }),
       });
       const r = await handleOperatorLogin(badReq, db);
       expect(r.status).toBe(401);
@@ -109,8 +110,8 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
         origin: "http://localhost:3000",
       },
       body: JSON.stringify({
-        identifier: "operator",
-        password: process.env.SEED_ADMIN_PASSWORD || "OperatorUjian#2026",
+        identifier: "pijah@smp4.mhs",
+        password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
       }),
     });
     const blocked = await handleOperatorLogin(sixthReq, db);
@@ -165,8 +166,8 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
           origin: "http://localhost:3000",
         },
         body: JSON.stringify({
-          identifier: "operator",
-          password: process.env.SEED_ADMIN_PASSWORD || "OperatorUjian#2026",
+          identifier: "pijah@smp4.mhs",
+          password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
         }),
       }),
       db
@@ -209,8 +210,8 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
           origin: "http://localhost:3000",
         },
         body: JSON.stringify({
-          identifier: "operator",
-          password: process.env.SEED_ADMIN_PASSWORD || "OperatorUjian#2026",
+          identifier: "pijah@smp4.mhs",
+          password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
         }),
       }),
       db
