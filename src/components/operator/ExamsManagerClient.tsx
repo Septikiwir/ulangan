@@ -423,9 +423,9 @@ export function ExamsManagerClient() {
       <div className="grid gap-3 rounded-[24px] bg-[#FAF9F6] p-4 sm:grid-cols-4">
         {/* Pill filter tanggal. DOM pertama agar satu baris penuh di desktop;
             di mobile urutan visual: pencarian, pill, dropdown (order-1/2/3). */}
-        <div className="order-2 sm:order-none sm:col-span-4">
+        <div className="order-2 w-full min-w-0 sm:order-none sm:col-span-4">
           <div
-            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex w-full flex-wrap gap-2"
             role="group"
             aria-label="Filter tanggal ujian"
           >
@@ -441,7 +441,7 @@ export function ExamsManagerClient() {
                     setDateFilter(pill.value);
                     setDatePickerOpen(false);
                   }}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-extrabold transition ${
+                  className={`max-w-full shrink-0 rounded-full px-4 py-2 text-sm font-extrabold transition ${
                     active
                       ? "bg-[#C2E14A] border border-[#C2E14A] hover:bg-[#B4D43A] text-[#24181C] shadow-sm"
                       : "bg-white text-[#5B524B] ring-1 ring-[#E3DED4] hover:bg-[#EFECE6]"
@@ -456,7 +456,7 @@ export function ExamsManagerClient() {
               aria-pressed={dateFilter === "DATE"}
               aria-expanded={datePickerOpen}
               onClick={() => setDatePickerOpen((open) => !open)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-extrabold transition ${
+              className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-extrabold transition ${
                 dateFilter === "DATE"
                   ? "bg-[#C2E14A] border border-[#C2E14A] hover:bg-[#B4D43A] text-[#24181C] shadow-sm"
                   : "bg-white text-[#5B524B] ring-1 ring-[#E3DED4] hover:bg-[#EFECE6]"
