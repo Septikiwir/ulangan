@@ -13,6 +13,8 @@ import {
   Link2,
   CheckCircle2,
   AlertTriangle,
+  CalendarClock,
+  Trash2,
 } from "lucide-react";
 import {
   Button,
@@ -99,6 +101,12 @@ export function ExamsManagerClient() {
     accessMode: "FORCE_OPEN" | "FORCE_CLOSE" | "AUTO";
   } | null>(null);
   const [manualLoading, setManualLoading] = useState(false);
+  const [rescheduleExam, setRescheduleExam] = useState<ExamRow | null>(null);
+  const [rescheduleStartLocal, setRescheduleStartLocal] = useState("");
+  const [rescheduleEndLocal, setRescheduleEndLocal] = useState("");
+  const [rescheduleSaving, setRescheduleSaving] = useState(false);
+  const [deletePending, setDeletePending] = useState<ExamRow | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -320,6 +328,69 @@ export function ExamsManagerClient() {
     }
     showToast("Jadwal ujian diarsipkan.", "success");
     await loadExams();
+  }
+
+  function openReschedule(exam: ExamRow) {
+    setRescheduleExam(exam);
+    setRescheduleStartLocal(toJakartaInputValue(exam.startAt));
+    setRescheduleEndLocal(toJakartaInputValue(exam.endAt));
+  }
+
+  async function executeReschedule() {
+    if (!rescheduleExam) return;
+    if (!rescheduleStartLocal || !rescheduleEndLocal) {
+      showToast("Isi jam buka dan jam tutup baru.", "error");
+      return;
+    }
+    if (rescheduleEndLocal <= rescheduleStartLocal) {
+      showToast("Jam tutup harus setelah jam buka.", "error");
+      return;
+    }
+    setRescheduleSaving(true);
+    try {
+      const res = await fetch(`/api/operator/exams/${rescheduleExam.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startAt: fromJakartaInputToUtcIso(rescheduleStartLocal),
+          endAt: fromJakartaInputToUtcIso(rescheduleEndLocal),
+          accessMode: "AUTO",
+        }),
+      });
+      if (!res.ok) {
+        showToast("Gagal menjadwal ulang ujian.", "error");
+        return;
+      }
+      showToast("Jadwal ujian berhasil diubah (reschedule).", "success");
+      setRescheduleExam(null);
+      await loadExams();
+    } catch {
+      showToast("Terjadi gangguan koneksi saat reschedule.", "error");
+    } finally {
+      setRescheduleSaving(false);
+    }
+  }
+
+  async function executeDelete() {
+    if (!deletePending) return;
+    setDeleteLoading(true);
+    try {
+      const res = await fetch(`/api/operator/exams/${deletePending.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("Gagal menghapus jadwal ujian.", "error");
+        return;
+      }
+      showToast("Jadwal ujian dihapus.", "success");
+      setDeletePending(null);
+      setSelectedIds((prev) => prev.filter((id) => id !== deletePending.id));
+      await loadExams();
+    } catch {
+      showToast("Terjadi gangguan koneksi saat menghapus jadwal.", "error");
+    } finally {
+      setDeleteLoading(false);
+    }
   }
 
   async function executeBulk() {
@@ -655,6 +726,25 @@ export function ExamsManagerClient() {
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openReschedule(ex)}
+                        >
+                          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                          Reschedule
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          onClick={() => setDeletePending(ex)}
+                          aria-label={`Hapus ${ex.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Hapus
+                        </Button>
                         <a
                           href={ex.targetUrl}
                           target="_blank"
@@ -779,6 +869,22 @@ export function ExamsManagerClient() {
                     onClick={() => openEditModal(ex)}
                   >
                     Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openReschedule(ex)}
+                  >
+                    Reschedule
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="danger"
+                    onClick={() => setDeletePending(ex)}
+                  >
+                    Hapus
                   </Button>
                 </div>
               </article>
@@ -1057,6 +1163,68 @@ export function ExamsManagerClient() {
         loading={manualLoading}
         onConfirm={executeManualOverride}
         onCancel={() => setManualPending(null)}
+      />
+
+      <Modal
+        open={Boolean(rescheduleExam)}
+        onClose={() => setRescheduleExam(null)}
+        title={`Reschedule — ${rescheduleExam?.name ?? ""}`}
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-[#5B524B]">
+            Ubah tanggal serta jam buka dan jam tutup (WIB). Status ujian
+            mengikuti jadwal baru secara otomatis.
+          </p>
+          <div>
+            <label htmlFor="rs-start" className="mb-1 block text-xs font-bold">
+              Jam Buka Baru (WIB)
+            </label>
+            <Input
+              id="rs-start"
+              type="datetime-local"
+              value={rescheduleStartLocal}
+              onChange={(e) => setRescheduleStartLocal(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="rs-end" className="mb-1 block text-xs font-bold">
+              Jam Tutup Baru (WIB)
+            </label>
+            <Input
+              id="rs-end"
+              type="datetime-local"
+              value={rescheduleEndLocal}
+              onChange={(e) => setRescheduleEndLocal(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setRescheduleExam(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={executeReschedule}
+              disabled={rescheduleSaving}
+            >
+              {rescheduleSaving ? "Menyimpan..." : "Simpan Jadwal Baru"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deletePending)}
+        title="Hapus Jadwal Ujian?"
+        message={`Jadwal "${deletePending?.name ?? ""}" akan dihapus permanen dari portal siswa dan operator, beserta riwayat kliknya. Tindakan ini tidak dapat dibatalkan.`}
+        confirmLabel="Hapus Permanen"
+        danger
+        loading={deleteLoading}
+        onConfirm={executeDelete}
+        onCancel={() => setDeletePending(null)}
       />
 
       <ConfirmDialog

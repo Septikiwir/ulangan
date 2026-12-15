@@ -265,6 +265,45 @@ export async function updateExamRecord(
   return updated;
 }
 
+export async function deleteExamRecord(
+  db: AppDatabase,
+  operatorId: number,
+  examId: number
+) {
+  const [existing] = await db
+    .select()
+    .from(exams)
+    .where(eq(exams.id, examId))
+    .limit(1);
+  if (!existing) {
+    throw new Error("Jadwal ujian tidak ditemukan.");
+  }
+  const assignedClasses = await db
+    .select({ classId: examClasses.classId })
+    .from(examClasses)
+    .where(eq(examClasses.examId, examId));
+
+  await db.transaction(async (tx) => {
+    await writeAuditLog(tx, {
+      userId: operatorId,
+      action: "EXAM_DELETE",
+      entityType: "exam",
+      entityId: examId,
+      previousValue: { name: existing.name, publicId: existing.publicId },
+    });
+    // exam_classes dan access_logs terhapus otomatis (ON DELETE CASCADE).
+    await tx.delete(exams).where(eq(exams.id, examId));
+  });
+
+  broadcastPortalEvent({
+    type: "exam_updated",
+    classIds: assignedClasses.map((c) => c.classId),
+    examPublicId: existing.publicId,
+  });
+
+  return { id: examId, name: existing.name };
+}
+
 export async function applyExamOverride(
   db: AppDatabase,
   operatorId: number,
