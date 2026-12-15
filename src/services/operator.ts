@@ -136,8 +136,6 @@ export async function createExamRecord(
         startAt: input.startAt,
         endAt: input.endAt,
         timezone: "Asia/Jakarta",
-        // Kolom lama menunggu drop di PR migrasi; default DB masih "DRAFT".
-        publicationStatus: "PUBLISHED",
         accessMode: input.accessMode ?? "AUTO",
         overrideExpiresAt,
         createdBy: operatorId,

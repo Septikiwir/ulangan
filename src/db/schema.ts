@@ -43,21 +43,6 @@ export const sessions = pgTable(
   ]
 );
 
-export const passwordResetTokens = pgTable(
-  "password_reset_tokens",
-  {
-    id: serial("id").primaryKey(),
-    userId: integer("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull().unique(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    usedAt: timestamp("used_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("password_reset_user_idx").on(table.userId)]
-);
-
 export const loginRateLimits = pgTable("login_rate_limits", {
   key: text("key").primaryKey(),
   attempts: integer("attempts").notNull().default(0),
@@ -102,7 +87,6 @@ export const classes = pgTable(
     name: text("name").notNull(),
     gradeLevel: text("grade_level").notNull(),
     isActive: boolean("is_active").notNull().default(true),
-    archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -140,11 +124,9 @@ export const exams = pgTable(
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }).notNull(),
     timezone: text("timezone").notNull().default("Asia/Jakarta"),
-    publicationStatus: text("publication_status").notNull().default("DRAFT"),
     accessMode: text("access_mode").notNull().default("AUTO"),
     overrideExpiresAt: timestamp("override_expires_at", { withTimezone: true }),
     overrideReason: text("override_reason"),
-    isPostponed: boolean("is_postponed").notNull().default(false),
     createdBy: integer("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -153,10 +135,8 @@ export const exams = pgTable(
     }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [
-    index("exams_pub_idx").on(table.publicationStatus),
     index("exams_window_idx").on(table.startAt, table.endAt),
     index("exams_semester_idx").on(table.semesterId),
     index("exams_subject_idx").on(table.subjectId),
@@ -224,17 +204,9 @@ export const auditLogs = pgTable(
   ]
 );
 
-export const allowedDomains = pgTable("allowed_domains", {
-  id: serial("id").primaryKey(),
-  domain: text("domain").notNull().unique(),
-  label: text("label"),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
 export const systemSettings = pgTable("system_settings", {
   id: serial("id").primaryKey(),
-  schoolName: text("school_name").notNull().default("SMP Negeri 1 Nusantara"),
+  schoolName: text("school_name").notNull().default("SMPN 4 Matan Hilir Selatan"),
   schoolLogoUrl: text("school_logo_url").notNull().default("/school-crest.svg"),
   defaultTimezone: text("default_timezone").notNull().default("Asia/Jakarta"),
   defaultOverrideExpiryMinutes: integer("default_override_expiry_minutes")
