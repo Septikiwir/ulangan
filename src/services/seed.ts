@@ -19,11 +19,16 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
   const existingSettings = await db.select().from(systemSettings).limit(1);
   if (existingSettings.length === 0) {
     await db.insert(systemSettings).values({
-      schoolName: "SMP Negeri 1 Nusantara",
+      schoolName: "SMPN 4 Matan Hilir Selatan",
       schoolLogoUrl: "/school-crest.svg",
       defaultTimezone: "Asia/Jakarta",
       defaultOverrideExpiryMinutes: 180,
     });
+  } else if (existingSettings[0].schoolName !== "SMPN 4 Matan Hilir Selatan") {
+    await db
+      .update(systemSettings)
+      .set({ schoolName: "SMPN 4 Matan Hilir Selatan" })
+      .where(eq(systemSettings.id, existingSettings[0].id));
   }
 
   // 2. Allowed Domains
@@ -45,20 +50,20 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
   const existingUsers = await db.select({ id: users.id }).from(users).limit(1);
   let operatorId: number;
   if (existingUsers.length === 0) {
-    const username = process.env.SEED_ADMIN_USERNAME || "operator";
-    const email = process.env.SEED_ADMIN_EMAIL || "operator@sekolah.sch.id";
+    const username = process.env.SEED_ADMIN_USERNAME || "pijah@smp4.mhs";
+    const email = process.env.SEED_ADMIN_EMAIL || "pijah@smp4.mhs";
     const configuredPassword = process.env.SEED_ADMIN_PASSWORD;
     if (
       process.env.NODE_ENV === "production" &&
       (!configuredPassword ||
         /^CHANGE_/i.test(configuredPassword) ||
-        configuredPassword === "OperatorUjian#2026")
+        configuredPassword === "SMP4mhs")
     ) {
       throw new Error(
         "SEED_ADMIN_PASSWORD must be set to a real secret (not the .env.example placeholder) when seeding in production."
       );
     }
-    const password = configuredPassword || "OperatorUjian#2026";
+    const password = configuredPassword || "SMP4mhs";
 
     const passwordHash = await hashPassword(password);
     const [createdOp] = await db

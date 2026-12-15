@@ -51,8 +51,8 @@
    SESSION_TTL_HOURS=12
    DB_POOL_MAX=30
    ALLOW_INSECURE_COOKIE=false
-   SEED_ADMIN_USERNAME=operator
-   SEED_ADMIN_EMAIL=operator@sekolah.sch.id
+   SEED_ADMIN_USERNAME=pijah@smp4.mhs
+   SEED_ADMIN_EMAIL=pijah@smp4.mhs
    SEED_ADMIN_PASSWORD=<STRONG_INITIAL_ADMIN_PASSWORD>
    ```
 3. Pasang sertifikat SSL/TLS (misalnya Let's Encrypt via Certbot atau Cloudflare Origin Certificate) di `docker/certs/` untuk Nginx, atau gunakan `docker/Caddyfile` untuk HTTPS otomatis.

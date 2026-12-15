@@ -281,7 +281,7 @@ def main():
         op_page.fill("#identifier", "operator")
         op_page.fill(
             "#password",
-            os.environ.get("SEED_ADMIN_PASSWORD", "OperatorUjian#2026"),
+            os.environ.get("SEED_ADMIN_PASSWORD", "SMP4mhs"),
         )
         op_page.click("button[type='submit']")
         op_page.wait_for_url("**/operator/dashboard")

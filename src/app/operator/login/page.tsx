@@ -154,7 +154,7 @@ export default function OperatorLoginPage() {
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="operator@sekolah.sch.id"
+                  placeholder="pijah@smp4.mhs"
                 />
               </div>
 
@@ -228,7 +228,7 @@ export default function OperatorLoginPage() {
                 required
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="operator@sekolah.sch.id"
+                placeholder="pijah@smp4.mhs"
               />
             </div>
             <div className="flex justify-end gap-2">
