@@ -18,6 +18,7 @@ import {
   createExamRecord,
   deleteExamRecord,
   deleteClassGuarded,
+  deleteSubjectGuarded,
   getOperatorDashboardMetrics,
   importClassesFromCsvText,
   importClassesFromExcelBuffer,
@@ -295,6 +296,17 @@ export async function handleOperatorSubjectCreate(
   } catch {
     return jsonNoStore({ error: "Kode mata pelajaran sudah digunakan." }, 409);
   }
+}
+
+export async function handleOperatorSubjectDelete(
+  request: Request,
+  subjectId: number,
+  db: AppDatabase
+) {
+  const auth = await requireOperatorAuth(request, db);
+  if (!auth.ok) return auth.response;
+  const result = await deleteSubjectGuarded(db, auth.session.user.id, subjectId);
+  return jsonNoStore({ ok: result.ok, message: result.message }, result.status);
 }
 
 export async function handleOperatorSubjectUpdate(
