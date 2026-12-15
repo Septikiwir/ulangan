@@ -50,7 +50,7 @@ Operator awal adalah `pijah@smp4.mhs`; passwordnya hanya disuplai lewat environm
   - `/operator/classes` — Manajemen kelas & rombongan belajar + import CSV/Excel (kotak import mulai kosong). Tanpa kolom Tahun Ajaran; status kelas Aktif/Nonaktif.
   - `/operator/subjects` — Manajemen mata pelajaran dinamis & ikon. Quick action-nya Hapus dengan dialog konfirmasi (ditolak `409` bila mapel masih dipakai ujian); menonaktifkan mapel dilakukan lewat form Edit.
   - `/operator/analytics` — Statistik akses klik, hanya Akses Berhasil dengan total dihitung server-side (dengan disclaimer tegas bahwa klik != siswa unik). Pencatatan penolakan (`DENIED`) tetap ada di server sebagai pengaman, tetapi tidak ditampilkan di Statistik.
-  - Pengaturan sekolah serta tahun ajaran/semester dikelola melalui API internal operator (lihat bagian API), bukan menu tersendiri.
+  - Pengaturan sekolah dikelola melalui API internal operator (lihat bagian API), bukan menu tersendiri. Tahun ajaran/semester aktif adalah konteks data tetap (tidak ada UI/endpoint untuk menggantinya); semester aktif terpasang otomatis pada ujian baru.
   - URL lama `/profil`, `/profile`, dan `/mulai` dipertahankan sebagai redirect ke alur pilih tingkat/kelas agar tautan lama tidak rusak.
   - Favicon aplikasi: `src/app/icon.svg` (perisai, topi wisuda, dan buku).
 
@@ -197,7 +197,7 @@ Seluruh handler operator berada di balik `requireOperatorAuth` (CSRF same-origin
 - Reschedule dan Buka Kembali dilakukan sebagai pengubahan jadwal ujian yang sama (bukan endpoint status tersendiri).
 - `GET /api/operator/dashboard` (metrik ringkasan; Ditutup manual dan Selesai terpisah)
 - `GET /api/operator/analytics` (statistik Akses Berhasil per ujian/kelas/hari, total dihitung server-side)
-- `GET/PATCH /api/operator/settings`, `GET/POST /api/operator/academic-years`, `GET/POST /api/operator/semesters` — API internal operator (tanpa menu UI tersendiri); datanya menopang halaman yang ditampilkan
+- `GET/PATCH /api/operator/settings` — API internal operator (tanpa menu UI tersendiri); `GET` memasok referensi pengaturan serta tahun ajaran/semester aktif untuk form kelas/ujian. Tidak ada endpoint buat tahun ajaran atau aktivasi semester: tahun ajaran/semester aktif adalah konteks data tetap.
 
 ---
 

@@ -97,4 +97,4 @@ Endpoint utama:
 - `GET /api/operator/dashboard` — Metrik ringkasan; hitungan Ditutup manual dan Selesai terpisah.
 - `GET /api/operator/analytics` — Statistik hanya Akses Berhasil, total dihitung server-side.
 - Kalender operator memuat sampai 1.000 ujian dengan empat status yang sama.
-- `GET/PATCH /api/operator/settings`, `GET/POST /api/operator/academic-years`, `GET/POST /api/operator/semesters` — API internal operator tanpa menu UI tersendiri; enam menu yang ditampilkan hanya Dashboard, Jadwal Ujian, Kalender, Kelas, Mata Pelajaran, dan Statistik.
+- `GET/PATCH /api/operator/settings` — API internal operator tanpa menu UI tersendiri; `GET` memasok referensi pengaturan serta tahun ajaran/semester aktif untuk form kelas/ujian. Tidak ada endpoint buat tahun ajaran atau aktivasi semester. Enam menu yang ditampilkan hanya Dashboard, Jadwal Ujian, Kalender, Kelas, Mata Pelajaran, dan Statistik.
