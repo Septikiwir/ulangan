@@ -110,9 +110,6 @@ export function ExamsManagerClient() {
   const [formUrl, setFormUrl] = useState("");
   const [formStartLocal, setFormStartLocal] = useState("");
   const [formEndLocal, setFormEndLocal] = useState("");
-  const [formPubStatus, setFormPubStatus] = useState<
-    "DRAFT" | "PUBLISHED"
-  >("PUBLISHED");
   const [saving, setSaving] = useState(false);
 
   const [linkCheckResult, setLinkCheckResult] = useState<{
@@ -188,8 +185,6 @@ export function ExamsManagerClient() {
     const now = Date.now();
     setFormStartLocal(toJakartaInputValue(new Date(now + 15 * 60_000).toISOString()));
     setFormEndLocal(toJakartaInputValue(new Date(now + 135 * 60_000).toISOString()));
-    setFormPubStatus("PUBLISHED");
-    setFormPostponed(false);
     setLinkCheckResult(null);
     setModalOpen(true);
   }
@@ -204,9 +199,6 @@ export function ExamsManagerClient() {
     setFormUrl(exam.targetUrl);
     setFormStartLocal(toJakartaInputValue(exam.startAt));
     setFormEndLocal(toJakartaInputValue(exam.endAt));
-    setFormPubStatus(
-      exam.publicationStatus === "ARCHIVED" ? "DRAFT" : exam.publicationStatus
-    );
     setLinkCheckResult(null);
     setModalOpen(true);
   }
@@ -253,10 +245,11 @@ export function ExamsManagerClient() {
         startAt: fromJakartaInputToUtcIso(formStartLocal),
         endAt: fromJakartaInputToUtcIso(formEndLocal),
         timezone: "Asia/Jakarta",
-        publicationStatus: formPubStatus,
       };
       if (!editingId) {
         payload.accessMode = "AUTO";
+        // Status publikasi diatur otomatis: ujian baru langsung terbit terjadwal.
+        payload.publicationStatus = "PUBLISHED";
       }
 
       const res = await fetch(
@@ -976,28 +969,10 @@ export function ExamsManagerClient() {
               </div>
             </div>
 
-            <div>
-              <label htmlFor="ex-pub" className="mb-1 block text-xs font-bold">
-                Status Publikasi
-              </label>
-              <Select
-                id="ex-pub"
-                value={formPubStatus}
-                onChange={(e) =>
-                  setFormPubStatus(
-                    e.target.value as "DRAFT" | "PUBLISHED"
-                  )
-                }
-              >
-                <option value="DRAFT">Simpan Draf</option>
-                <option value="PUBLISHED">Publikasikan (Terjadwal Otomatis)</option>
-              </Select>
-            </div>
 
 
             <p className="sm:col-span-2 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
-              Jadwal yang dipublikasikan otomatis berjalan sesuai tanggal, jam buka, dan jam tutup (WIB). Bila belum waktunya, status otomatis berlabel{" "}
-              <strong className="text-[#24181C]">Terjadwal</strong> dan dapat dibuka/ditutup manual kapan saja di halaman ini.
+              Status ujian diatur otomatis oleh sistem: ujian baru langsung terbit dan berjalan sesuai tanggal, jam buka, dan jam tutup (WIB) — Belum Mulai, Dibuka, lalu Selesai. Operator dapat membuka/menutup manual atau mengarsipkan kapan saja di halaman ini.
             </p>
 
             <div className="sm:col-span-2">
