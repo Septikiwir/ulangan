@@ -37,7 +37,7 @@ export function ClassesManagerClient() {
   const [saving, setSaving] = useState(false);
 
   const [importOpen, setImportOpen] = useState(false);
-  const [csvText, setCsvText] = useState("name,grade_level\nVII D,VII\nVIII D,VIII");
+  const [csvText, setCsvText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
 
@@ -330,6 +330,7 @@ export function ClassesManagerClient() {
                 rows={5}
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
+                placeholder={"name,grade_level\nVII D,VII\nVIII D,VIII"}
                 className="w-full rounded-[16px] border border-[#E0D9CE] bg-white p-3 font-mono text-xs"
               />
             </div>

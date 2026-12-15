@@ -421,7 +421,7 @@ def main():
             if route == "/operator/analytics":
                 analytics_text = op_page.locator("main").inner_text()
                 assert "Akses Berhasil" in analytics_text, "Missing simplified label Akses Berhasil"
-                assert "Akses Ditolak" in analytics_text, "Missing simplified label Akses Ditolak"
+                assert "Akses Ditolak" not in analytics_text, "Akses Ditolak card should be removed from Statistik"
                 assert "(302)" not in analytics_text and "(403)" not in analytics_text, (
                     "HTTP codes 302/403 must not appear on Analytics UI"
                 )

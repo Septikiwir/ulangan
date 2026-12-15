@@ -375,6 +375,7 @@ export async function listOperatorExams(
     q?: string;
     publicationStatus?: string;
     statusTag?: string;
+    maxPageSize?: number;
     classId?: number;
     subjectId?: number;
     nowUtc?: Date;
@@ -382,7 +383,8 @@ export async function listOperatorExams(
 ) {
   const nowUtc = opts.nowUtc ?? new Date();
   const page = Math.max(1, opts.page ?? 1);
-  const pageSize = Math.min(50, Math.max(1, opts.pageSize ?? 15));
+  const pageSizeCap = Math.max(1, opts.maxPageSize ?? 50);
+  const pageSize = Math.min(pageSizeCap, Math.max(1, opts.pageSize ?? 15));
 
   const conditions = [];
   if (opts.publicationStatus && opts.publicationStatus !== "ALL") {
@@ -418,6 +420,8 @@ export async function listOperatorExams(
         return effectiveStatus === "SCHEDULED";
       case "DIBUKA":
         return effectiveStatus === "OPEN";
+      case "DITUTUP":
+        return effectiveStatus === "CLOSED" && reasonCode !== "ENDED";
       default:
         return true;
     }

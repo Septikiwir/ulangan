@@ -39,6 +39,7 @@ function MetricTooltipBadge({
 
 interface AnalyticsData {
   disclaimer: string;
+  totalGranted?: number;
   byExam: Array<{
     examId: number;
     examName: string;
@@ -73,7 +74,9 @@ export function AnalyticsClient() {
     );
   }
 
-  const totalGranted = data.byExam.reduce((acc, r) => acc + r.grantedClicks, 0);
+  const totalGranted =
+    data.totalGranted ??
+    data.byClass.reduce((acc, r) => acc + r.grantedClicks, 0);
   const maxClassClicks = Math.max(
     1,
     ...data.byClass.map((c) => c.grantedClicks)
@@ -135,7 +138,7 @@ export function AnalyticsClient() {
           aria-label="Grafik dot-matrix klik per kelas"
           className="mt-5 grid grid-cols-9 gap-2 sm:gap-3"
         >
-          {data.byClass.slice(0, 9).map((c) => {
+          {data.byClass.map((c) => {
             const totalDots = 6;
             const filled =
               c.grantedClicks === 0

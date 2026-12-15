@@ -519,13 +519,13 @@ export async function handleOperatorAnalytics(
       subjectName: subjects.name,
       grantedClicks: sql<number>`count(*) filter (where ${accessLogs.result} = 'GRANTED')::int`,
       deniedClicks: sql<number>`count(*) filter (where ${accessLogs.result} = 'DENIED')::int`,
-      lastAccessedAt: sql<string | null>`max(${accessLogs.accessedAt})`,
+      lastAccessedAt: sql<string | null>`max(case when ${accessLogs.result} = 'GRANTED' then ${accessLogs.accessedAt} end)`,
     })
     .from(exams)
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
     .leftJoin(accessLogs, eq(exams.id, accessLogs.examId))
     .groupBy(exams.id, exams.name, subjects.name)
-    .orderBy(desc(sql`count(*)`))
+    .orderBy(desc(sql`count(*) filter (where ${accessLogs.result} = 'GRANTED')`))
     .limit(30);
 
   const byClass = await db
@@ -540,6 +540,11 @@ export async function handleOperatorAnalytics(
     .groupBy(classes.id, classes.name, classes.gradeLevel)
     .orderBy(asc(classes.name));
 
+  const [{ totalGranted }] = await db
+    .select({ totalGranted: sql<number>`count(*)::int` })
+    .from(accessLogs)
+    .where(eq(accessLogs.result, "GRANTED"));
+
   byClass.sort((a, b) => {
     const g = compareGradeLevels(a.gradeLevel, b.gradeLevel);
     return g !== 0 ? g : a.className.localeCompare(b.className, "id");
@@ -548,6 +553,7 @@ export async function handleOperatorAnalytics(
   return jsonNoStore({
     disclaimer:
       "Data ini menunjukkan jumlah klik untuk membuka link ujian, bukan jumlah siswa yang mengikuti atau menyelesaikan ujian.",
+    totalGranted,
     byExam,
     byClass,
   });
