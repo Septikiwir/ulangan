@@ -1,12 +1,14 @@
 # Setup & Production Deployment Guide
 ## Portal Ujian Sekolah
 
+Produksi Portal Ujian Sekolah SMPN 4 Matan Hilir Selatan berjalan di **Vercel** dengan database **Supabase Postgres** (Transaction pooler, port 6543), misalnya di https://smp4mhs.vercel.app.
+
 ---
 
 ## 1. Prasyarat Lingkungan
-- **Node.js 24 LTS** (atau Docker Engine 24+ & Docker Compose v2)
-- **PostgreSQL 16** (produksi menggunakan container `postgres:16-alpine` atau managed PostgreSQL region Jakarta / terdekat)
-- **Reverse Proxy HTTPS** (`Nginx` atau `Caddy`, konfigurasi tersedia di `docker/nginx.conf` dan `docker/Caddyfile`)
+- **Node.js 24 LTS** untuk pengembangan lokal
+- **Akun Vercel** untuk hosting produksi (HTTPS ditangani Vercel)
+- **Proyek Supabase** dengan Postgres; aplikasi terhubung langsung via Drizzle ke Transaction pooler (port 6543)
 
 ---
 
@@ -18,9 +20,9 @@
    ```
 2. Sesuaikan nilai pada `.env`:
    - Untuk development cepat tanpa server PostgreSQL terpisah, gunakan `DATABASE_URL=pglite://.data/pglite`.
-   - Untuk koneksi ke PostgreSQL lokal/Docker, gunakan `DATABASE_URL=postgresql://user:password@localhost:5432/portal_ujian`.
-   - Isi `APP_SECRET` dengan nilai acak 64-karakter hex (`openssl rand -hex 32`).
-   - Isi `SEED_ADMIN_PASSWORD` dengan password operator awal yang kuat.
+   - Untuk koneksi ke PostgreSQL lokal, gunakan `DATABASE_URL=postgresql://user:password@localhost:5432/portal_ujian`.
+   - `APP_ORIGIN=http://localhost:3000` untuk lokal.
+   - Isi `SEED_ADMIN_PASSWORD` dengan password operator awal yang kuat hanya bila menjalankan seed; operator awal adalah `pijah@smp4.mhs`. Jangan pernah commit password asli.
 3. Instal dependensi:
    ```bash
    npm install
@@ -30,49 +32,66 @@
    npm run db:migrate
    npm run db:seed
    ```
+   Migrasi Drizzle juga berjalan otomatis saat request pertama (`getDb`), jadi skema akan terpasang pada akses pertama bila belum termigrasi.
 5. Jalankan test suite & development server:
    ```bash
    npm test
    npm run dev
    ```
 
+Pemeriksaan sebelum push: `npm run typecheck`, `npm test`, `npm run build`. CI GitHub Actions menjalankan ketiganya ditambah GitGuardian dan Vercel Preview. ESLint masih rusak dan berada di luar CI. Catatan: `.github/workflows/ci.yml` masih menyebut `APP_SECRET` (tidak lagi dipakai aplikasi) dan perlu diedit manual, karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.
+
 ---
 
-## 3. Production Deployment (Docker Compose + PostgreSQL 16 + Nginx/Caddy)
+## 3. Production Deployment (Vercel + Supabase Postgres)
 
-1. Siapkan server target (baseline awal: **4 vCPU, 8 GB RAM, 50 GB SSD/NVMe**, region terdekat sekolah seperti Jakarta `ap-southeast-3` / `asia-southeast2`).
-2. Buat file `.env` di server produksi dengan kredensial kuat (jangan pernah commit `.env` ke Git):
+### 3.1 Siapkan Supabase
+1. Buat proyek Supabase dan ambil connection string **Transaction pooler** (port **6543**) untuk `DATABASE_URL`. Connection string ini hanya dipasang di environment Vercel, tidak pernah ditulis di repo, dokumen, atau chat.
+2. Matikan **Data API** dan **grant otomatis** pada pengaturan Supabase, dan pastikan **Row Level Security (RLS) otomatis diaktifkan**. Aplikasi terhubung langsung ke Postgres via Drizzle, jadi tidak ada jalur akses data publik selain aplikasi.
+3. Skema pasca-migrasi `0002` tidak lagi memiliki tabel `password_reset_tokens` dan `allowed_domains` serta kolom `exams.is_postponed`, `exams.archived_at`, `exams.publication_status`, dan `classes.archived_at`; default nama sekolah adalah SMPN 4 Matan Hilir Selatan.
+
+### 3.2 Environment Variable di Vercel
+Pasang environment variable berikut di Vercel (Production):
+
+```env
+DATABASE_URL=postgresql://<user>:<password>@<host>:6543/<database>
+APP_ORIGIN=https://smp4mhs.vercel.app
+DB_POOL_MAX=1
+SESSION_TTL_HOURS=12
+ALLOW_INSECURE_COOKIE=false
+```
+
+- `APP_ORIGIN` harus sama persis dengan domain produksi yang dipakai, tanpa trailing slash. Bila domain berubah, perbarui nilai ini agar pemeriksaan CSRF same-origin tetap benar.
+- `DB_POOL_MAX=1` wajib di serverless agar tiap instance function hanya memegang satu koneksi di belakang Transaction pooler.
+
+### 3.3 Seed Operator Awal (Satu Kali)
+1. Untuk deploy pertama yang sekaligus melakukan seed, tambahkan sementara:
    ```env
-   POSTGRES_DB=portal_ujian
-   POSTGRES_USER=portal_user
-   POSTGRES_PASSWORD=<STRONG_RANDOM_PASSWORD>
-   APP_SECRET=<64_HEX_RANDOM_SECRET>
-   APP_ORIGIN=https://ujian.sekolah.sch.id
-   SESSION_TTL_HOURS=12
-   DB_POOL_MAX=30
-   ALLOW_INSECURE_COOKIE=false
+   AUTO_SEED=true
    SEED_ADMIN_USERNAME=pijah@smp4.mhs
    SEED_ADMIN_EMAIL=pijah@smp4.mhs
    SEED_ADMIN_PASSWORD=<STRONG_INITIAL_ADMIN_PASSWORD>
    ```
-3. Pasang sertifikat SSL/TLS (misalnya Let's Encrypt via Certbot atau Cloudflare Origin Certificate) di `docker/certs/` untuk Nginx, atau gunakan `docker/Caddyfile` untuk HTTPS otomatis.
-4. Bangun dan jalankan stack:
-   ```bash
-   docker compose up -d --build
-   ```
-5. Jalankan migrasi dan seed operator awal (satu kali saat instalasi awal):
-   ```bash
-   docker compose exec app node -e "console.log('Ensure DB ready')"
-   docker compose exec postgres psql -U portal_user -d portal_ujian -c "\dt"
-   ```
-   *(Catatan: `getDb()` pada startup otomatis menerapkan SQL migration dari `./drizzle`. Untuk seeding awal operator di produksi, jalankan container sekali dengan `npm run db:seed` atau script bootstrap dengan `SEED_ADMIN_PASSWORD` terpasang.)*
-6. Segera login ke `https://ujian.sekolah.sch.id/operator/login`, ubah password bawaan, serta verifikasi `/api/health` mengembalikan status `200 OK`.
+   Password operator hanya disuplai lewat environment variable ini, tidak pernah ditulis di kode atau dokumen.
+2. Deploy, lalu verifikasi portal siswa terbuka dan login operator `pijah@smp4.mhs` berhasil di `/operator/login`.
+3. Segera setelah seed awal berhasil: set `AUTO_SEED=false`, **hapus `SEED_ADMIN_PASSWORD`** dari environment Vercel, lalu **redeploy**. Langkah ini mencegah seed berjalan lagi dan menghilangkan password awal dari konfigurasi produksi.
+
+### 3.4 Migrasi Database
+- Migrasi Drizzle yang sudah ada di repo berjalan **otomatis saat request pertama** (`getDb`), termasuk di produksi setelah deploy.
+- Untuk membuat file migrasi baru setelah mengubah skema, jalankan workflow manual **Generate Drizzle migration** dari tab Actions GitHub pada branch terkait, lalu verifikasi isi SQL yang dihasilkan (hanya perubahan yang dimaksud) sebelum merge.
+
+### 3.5 Reset Password Operator
+Tidak ada reset password lewat web/email. Jalankan CLI dari server/lingkungan tepercaya yang memiliki akses database:
+
+```bash
+npm run db:reset-password -- <username-or-email>
+```
 
 ---
 
 ## 4. Jalur Upgrade Infrastruktur
 
-Apabila jumlah siswa serentak melebihi kapasitas single-node baseline:
-1. Pisahkan PostgreSQL ke server/managed DB tersendiri (`DATABASE_URL` menunjuk host DB khusus + standby read/failover).
-2. Jalankan beberapa replika container `app` di belakang Load Balancer (Nginx/Cloud LB).
-3. Apabila menjalankan lebih dari satu instance aplikasi Next.js, tambahkan **Redis Pub/Sub** pada `src/lib/events.ts` agar broadcast SSE `exam_updated` tersebar merata antar instance app.
+Apabila jumlah siswa serentak melebihi kapasitas saat ini:
+1. Naikkan kapasitas Supabase Postgres dan pantau pemakaian Transaction pooler; pertahankan `DB_POOL_MAX=1` per instance serverless selama memakai pooler.
+2. Manfaatkan scaling otomatis Vercel untuk function; pastikan query tetap terindeks dan tidak ada query N+1 pada jalur publik.
+3. Apabila broadcast SSE `exam_updated` perlu menyebar merata antar instance, tambahkan pub/sub eksternal (mis. Redis) pada `src/lib/events.ts`; halaman operator sendiri sudah auto-refresh sekitar 50 detik saat tab terlihat sebagai jaring pengaman.
