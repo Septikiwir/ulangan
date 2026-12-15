@@ -606,6 +606,48 @@ export async function deleteClassGuarded(
   return { ok: true, status: 200, message: "Kelas berhasil dihapus." };
 }
 
+export async function deleteSubjectGuarded(
+  db: AppDatabase,
+  operatorId: number,
+  subjectId: number
+): Promise<{ ok: boolean; status: number; message: string }> {
+  const [subject] = await db
+    .select()
+    .from(subjects)
+    .where(eq(subjects.id, subjectId))
+    .limit(1);
+
+  if (!subject) {
+    return { ok: false, status: 404, message: "Mata pelajaran tidak ditemukan." };
+  }
+
+  const linkedExams = await db
+    .select({ id: exams.id })
+    .from(exams)
+    .where(eq(exams.subjectId, subjectId))
+    .limit(1);
+
+  if (linkedExams.length > 0) {
+    return {
+      ok: false,
+      status: 409,
+      message:
+        "Mata pelajaran masih dipakai jadwal ujian. Hapus jadwalnya dulu, atau nonaktifkan mata pelajaran ini lewat Edit.",
+    };
+  }
+
+  await db.delete(subjects).where(eq(subjects.id, subjectId));
+  await writeAuditLog(db, {
+    userId: operatorId,
+    action: "SUBJECT_DELETE",
+    entityType: "subject",
+    entityId: subjectId,
+    previousValue: { name: subject.name, code: subject.code },
+  });
+  broadcastPortalEvent({ type: "settings_updated" });
+  return { ok: true, status: 200, message: "Mata pelajaran berhasil dihapus." };
+}
+
 function parseCsvRows(csvText: string): Array<{ name: string; gradeLevel: string }> {
   const lines = csvText
     .replace(/\r\n/g, "\n")

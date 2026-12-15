@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Edit3 } from "lucide-react";
+import { Plus, Edit3, Trash2 } from "lucide-react";
 import {
   Button,
+  ConfirmDialog,
   EmptyState,
   Input,
   Modal,
@@ -52,6 +53,7 @@ export function SubjectsManagerClient() {
   const [gradeLevel, setGradeLevel] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<SubjectRow | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -121,19 +123,19 @@ export function SubjectsManagerClient() {
     }
   }
 
-  async function toggleActive(row: SubjectRow) {
-    const res = await fetch(`/api/operator/subjects/${row.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !row.isActive }),
+  async function handleDeleteConfirmed() {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/operator/subjects/${deleteTarget.id}`, {
+      method: "DELETE",
     });
-    if (res.ok) {
-      showToast(
-        row.isActive ? "Mata pelajaran dinonaktifkan." : "Mata pelajaran diaktifkan.",
-        "success"
-      );
+    const json = await res.json();
+    if (!res.ok) {
+      showToast(json.message || "Gagal menghapus mata pelajaran.", "error");
+    } else {
+      showToast(json.message || "Mata pelajaran dihapus.", "success");
       await loadData();
     }
+    setDeleteTarget(null);
   }
 
   return (
@@ -210,9 +212,10 @@ export function SubjectsManagerClient() {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() => toggleActive(r)}
+                  onClick={() => setDeleteTarget(r)}
                 >
-                  {r.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  <Trash2 className="h-3.5 w-3.5 text-[#B91C1C]" />
+                  Hapus
                 </Button>
               </div>
             </article>
@@ -301,6 +304,16 @@ export function SubjectsManagerClient() {
           </div>
         </form>
       </Modal>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Mata Pelajaran"
+        message={`Hapus mata pelajaran "${deleteTarget?.name ?? ""}" secara permanen? Jika masih dipakai jadwal ujian, penghapusan akan ditolak — nonaktifkan saja lewat Edit.`}
+        confirmLabel="Hapus Permanen"
+        danger
+        onConfirm={handleDeleteConfirmed}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
     </div>
   );
 }
