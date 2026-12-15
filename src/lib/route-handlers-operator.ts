@@ -552,7 +552,7 @@ export async function handleOperatorAnalytics(
   });
 }
 
-// ---------- Settings, Academic Years, Semesters ----------
+// ---------- Settings (refs tahun ajaran/semester aktif) ----------
 
 export async function handleOperatorSettingsGet(
   request: Request,
@@ -619,102 +619,3 @@ export async function handleOperatorSettingsUpdate(
   broadcastPortalEvent({ type: "settings_updated" });
   return jsonNoStore({ settings: updated }, 200);
 }
-
-export async function handleOperatorAcademicYearCreate(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const schema = z.object({
-    name: z.string().trim().min(4).max(30),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    activate: z.boolean().optional(),
-  });
-  const body = await request.json().catch(() => null);
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return jsonNoStore({ error: "Format tahun ajaran tidak valid." }, 400);
-  }
-
-  const created = await db.transaction(async (tx) => {
-    if (parsed.data.activate) {
-      await tx.update(academicYears).set({ isActive: false });
-      await tx.update(semesters).set({ isActive: false });
-    }
-    const [year] = await tx
-      .insert(academicYears)
-      .values({
-        name: parsed.data.name,
-        startDate: parsed.data.startDate,
-        endDate: parsed.data.endDate,
-        isActive: Boolean(parsed.data.activate),
-      })
-      .returning();
-
-    await tx.insert(semesters).values([
-      {
-        academicYearId: year.id,
-        name: "Ganjil",
-        isActive: Boolean(parsed.data.activate),
-      },
-      { academicYearId: year.id, name: "Genap", isActive: false },
-    ]);
-
-    await writeAuditLog(tx, {
-      userId: auth.session.user.id,
-      action: "ACADEMIC_YEAR_CREATE",
-      entityType: "academic_year",
-      entityId: year.id,
-      newValue: year,
-    });
-    return year;
-  });
-
-  broadcastPortalEvent({ type: "settings_updated" });
-  return jsonNoStore({ academicYear: created }, 201);
-}
-
-export async function handleOperatorSemesterActivate(
-  request: Request,
-  semesterId: number,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const [target] = await db
-    .select()
-    .from(semesters)
-    .where(eq(semesters.id, semesterId))
-    .limit(1);
-  if (!target) {
-    return jsonNoStore({ error: "Semester tidak ditemukan." }, 404);
-  }
-
-  await db.transaction(async (tx) => {
-    await tx.update(semesters).set({ isActive: false });
-    await tx.update(academicYears).set({ isActive: false });
-    await tx
-      .update(semesters)
-      .set({ isActive: true })
-      .where(eq(semesters.id, semesterId));
-    await tx
-      .update(academicYears)
-      .set({ isActive: true })
-      .where(eq(academicYears.id, target.academicYearId));
-    await writeAuditLog(tx, {
-      userId: auth.session.user.id,
-      action: "SEMESTER_ACTIVATE",
-      entityType: "semester",
-      entityId: semesterId,
-      newValue: { semesterId, academicYearId: target.academicYearId },
-    });
-  });
-
-  broadcastPortalEvent({ type: "settings_updated" });
-  return jsonNoStore({ ok: true }, 200);
-}
-
