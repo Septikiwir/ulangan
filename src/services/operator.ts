@@ -882,7 +882,11 @@ export async function getOperatorDashboardMetrics(
 
     if (
       evalRes.effectiveStatus === "OPEN" ||
-      evalRes.effectiveStatus === "SCHEDULED"
+      evalRes.effectiveStatus === "SCHEDULED" ||
+      // Ditutup manual ikut kontrol cepat agar bisa dibuka lagi dari
+      // dashboard; Selesai (ENDED) tidak, itu urusan Buka Kembali.
+      (evalRes.effectiveStatus === "CLOSED" &&
+        evalRes.reasonCode === "FORCE_CLOSED")
     ) {
       upcomingCandidates.push({
         id: exam.id,
@@ -899,17 +903,23 @@ export async function getOperatorDashboardMetrics(
     }
   }
 
-  // Kontrol cepat: ujian hari ini dulu, lalu yang paling dekat dengan
-  // sekarang, agar ujian lama yang dibuka manual tidak mendominasi.
+  // Kontrol cepat: ujian hari ini dulu, lalu Dibuka, Ditutup manual,
+  // Belum Mulai, dan yang paling dekat dengan sekarang, agar ujian lama
+  // yang dibuka manual tidak mendominasi.
+  const quickRank = (item: (typeof upcomingCandidates)[number]) =>
+    item.effectiveStatus === "OPEN"
+      ? 0
+      : item.effectiveStatus === "CLOSED"
+        ? 1
+        : 2;
   upcomingCandidates.sort((a, b) => {
     const aToday =
       getJakartaDateKey(new Date(a.startAt)) === todayKey ? 0 : 1;
     const bToday =
       getJakartaDateKey(new Date(b.startAt)) === todayKey ? 0 : 1;
     if (aToday !== bToday) return aToday - bToday;
-    const aOpen = a.effectiveStatus === "OPEN" ? 0 : 1;
-    const bOpen = b.effectiveStatus === "OPEN" ? 0 : 1;
-    if (aOpen !== bOpen) return aOpen - bOpen;
+    const rankDiff = quickRank(a) - quickRank(b);
+    if (rankDiff !== 0) return rankDiff;
     return (
       Math.abs(new Date(a.startAt).getTime() - nowUtc.getTime()) -
       Math.abs(new Date(b.startAt).getTime() - nowUtc.getTime())
