@@ -47,15 +47,18 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
   if (existingUsers.length === 0) {
     const username = process.env.SEED_ADMIN_USERNAME || "operator";
     const email = process.env.SEED_ADMIN_EMAIL || "operator@sekolah.sch.id";
-    const password = process.env.SEED_ADMIN_PASSWORD || (
-      process.env.NODE_ENV === "production"
-        ? (() => {
-            throw new Error(
-              "SEED_ADMIN_PASSWORD must be configured when seeding in production."
-            );
-          })()
-        : "OperatorUjian#2026"
-    );
+    const configuredPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (
+      process.env.NODE_ENV === "production" &&
+      (!configuredPassword ||
+        /^CHANGE_/i.test(configuredPassword) ||
+        configuredPassword === "OperatorUjian#2026")
+    ) {
+      throw new Error(
+        "SEED_ADMIN_PASSWORD must be set to a real secret (not the .env.example placeholder) when seeding in production."
+      );
+    }
+    const password = configuredPassword || "OperatorUjian#2026";
 
     const passwordHash = await hashPassword(password);
     const [createdOp] = await db
