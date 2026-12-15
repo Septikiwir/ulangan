@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Calendar, Clock } from "lucide-react";
 import { getRuntimeDb } from "@/lib/runtime";
 import { getPublicExamDetail } from "@/services/public-portal";
 import { formatJakartaDate, formatJakartaTimeRange } from "@/lib/scheduling";
+import { formatWibClock } from "@/lib/client-format";
 import { StatusBadge } from "@/components/ui/Primitives";
 import { SubjectIcon } from "@/components/student/SubjectIcon";
 
@@ -158,11 +159,7 @@ export default async function PublicExamDetailPage({
             </button>
           )}
           <p className="mt-3 text-center text-xs text-[#C7B9BD] tabular-nums">
-            Waktu:{" "}
-            {new Date(serverTime).toLocaleTimeString("id-ID", {
-              timeZone: "Asia/Jakarta",
-            })}{" "}
-            WIB
+            Waktu: {formatWibClock(new Date(serverTime).getTime())}
           </p>
         </div>
       </article>

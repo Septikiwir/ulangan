@@ -37,7 +37,15 @@ export default async function StatusPage() {
           <div className="flex items-center justify-between">
             <span className="font-medium text-[#5B524B]">Waktu</span>
             <span className="font-extrabold text-[#24181C] tabular-nums">
-              {new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}{" "}
+              {new Date().toLocaleString("id-ID", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+                timeZone: "Asia/Jakarta",
+              })}{" "}
               WIB
             </span>
           </div>

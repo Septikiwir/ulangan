@@ -299,6 +299,12 @@ export function AnalyticsClient() {
                   <td className="p-3 text-xs tabular-nums text-[#5B524B]">
                     {row.lastAccessedAt
                       ? new Date(row.lastAccessedAt).toLocaleString("id-ID", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: false,
                           timeZone: "Asia/Jakarta",
                         }) + " WIB"
                       : "—"}
