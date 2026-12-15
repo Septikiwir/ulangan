@@ -58,14 +58,13 @@ interface ExamRow {
   clickCount: number;
 }
 
-type DateFilter = "ALL" | "TODAY" | "TOMORROW" | "THIS_WEEK" | "PAST" | "DATE";
+type DateFilter = "ALL" | "TODAY" | "TOMORROW" | "THIS_WEEK" | "DATE";
 
 const DATE_FILTER_PILLS: Array<{ value: DateFilter; label: string }> = [
   { value: "ALL", label: "Semua" },
   { value: "TODAY", label: "Hari Ini" },
   { value: "TOMORROW", label: "Besok" },
   { value: "THIS_WEEK", label: "Minggu Ini" },
-  { value: "PAST", label: "Sudah Lewat" },
 ];
 
 function formatSelectedDateLabel(dateKey: string): string {
