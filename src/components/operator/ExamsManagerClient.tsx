@@ -32,6 +32,7 @@ import {
   toJakartaInputValue,
 } from "@/lib/client-format";
 import { compareGradeLevels } from "@/lib/scheduling";
+import { useAutoRefresh } from "./useAutoRefresh";
 
 interface ExamRow {
   id: number;
@@ -72,6 +73,7 @@ export function ExamsManagerClient() {
   const pageSize = 12;
 
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [pubFilter, setPubFilter] = useState("ALL");
   const [classFilter, setClassFilter] = useState("");
 
@@ -110,24 +112,32 @@ export function ExamsManagerClient() {
 
 
   const loadRefs = useCallback(async () => {
-    const [clsRes, subjRes, setRes] = await Promise.all([
-      fetch("/api/operator/classes", { cache: "no-store" }),
-      fetch("/api/operator/subjects", { cache: "no-store" }),
-      fetch("/api/operator/settings", { cache: "no-store" }),
-    ]);
-    const clsJson = await clsRes.json();
-    const subjJson = await subjRes.json();
-    const setJson = await setRes.json();
-    setRefs({
-      classes: (clsJson.classes ?? []).filter(
-        (c: { isActive: boolean }) => c.isActive
-      ),
-      subjects: (subjJson.subjects ?? []).filter(
-        (s: { isActive: boolean }) => s.isActive
-      ),
-      semesters: setJson.semesters ?? [],
-    });
-  }, []);
+    try {
+      const [clsRes, subjRes, setRes] = await Promise.all([
+        fetch("/api/operator/classes", { cache: "no-store" }),
+        fetch("/api/operator/subjects", { cache: "no-store" }),
+        fetch("/api/operator/settings", { cache: "no-store" }),
+      ]);
+      if (!clsRes.ok || !subjRes.ok || !setRes.ok) {
+        throw new Error("refs failed");
+      }
+      const clsJson = await clsRes.json();
+      const subjJson = await subjRes.json();
+      const setJson = await setRes.json();
+      // Simpan semua (termasuk nonaktif) agar ujian lama yang mapel/kelasnya
+      // sudah nonaktif tetap tampil saat diedit; pilihan baru dibatasi aktif.
+      setRefs({
+        classes: clsJson.classes ?? [],
+        subjects: subjJson.subjects ?? [],
+        semesters: setJson.semesters ?? [],
+      });
+    } catch {
+      showToast(
+        "Gagal memuat data kelas/mata pelajaran. Periksa koneksi atau login ulang, lalu muat ulang halaman.",
+        "error"
+      );
+    }
+  }, [showToast]);
 
   const loadExams = useCallback(async () => {
     setError(null);
@@ -136,7 +146,7 @@ export function ExamsManagerClient() {
       pageSize: String(pageSize),
       statusTag: pubFilter,
     });
-    if (q.trim()) params.set("q", q.trim());
+    if (debouncedQ.trim()) params.set("q", debouncedQ.trim());
     if (classFilter) params.set("classId", classFilter);
 
     try {
@@ -152,7 +162,7 @@ export function ExamsManagerClient() {
     } finally {
       setLoading(false);
     }
-  }, [page, pubFilter, q, classFilter]);
+  }, [page, pubFilter, debouncedQ, classFilter]);
 
   useEffect(() => {
     loadRefs();
@@ -162,10 +172,22 @@ export function ExamsManagerClient() {
     loadExams();
   }, [loadExams]);
 
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedQ(q), 350);
+    return () => window.clearTimeout(id);
+  }, [q]);
+
+  useAutoRefresh(loadExams);
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   function openCreateModal() {
     setEditingId(null);
     setFormName("");
-    setFormSubjectId(refs.subjects[0]?.id ?? 0);
+    setFormSubjectId(refs.subjects.find((s) => s.isActive)?.id ?? 0);
     setFormClassIds([]);
     setFormDescription("");
     setFormUrl("https://docs.google.com/forms/d/e/");
@@ -191,6 +213,10 @@ export function ExamsManagerClient() {
     e.preventDefault();
     if (formClassIds.length === 0) {
       showToast("Pilih minimal satu kelas peserta.", "error");
+      return;
+    }
+    if (!formStartLocal || !formEndLocal || formEndLocal <= formStartLocal) {
+      showToast("Jam tutup ujian harus lebih akhir daripada jam buka.", "error");
       return;
     }
     setSaving(true);
@@ -344,7 +370,13 @@ export function ExamsManagerClient() {
   }
 
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const activeClasses = refs.classes.filter((c) => c.isActive);
+  const formSubjects = refs.subjects.filter(
+    (s) => s.isActive || s.id === formSubjectId
+  );
+  const formClasses = refs.classes.filter(
+    (c) => c.isActive || formClassIds.includes(c.id)
+  );
 
   return (
     <div className="space-y-5">
@@ -407,7 +439,7 @@ export function ExamsManagerClient() {
           className="bg-[#EFECE6]"
         >
           <option value="">Semua Kelas</option>
-          {refs.classes.map((c) => (
+          {activeClasses.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -487,7 +519,9 @@ export function ExamsManagerClient() {
                           {ex.accessMode === "AUTO"
                             ? "Jadwal Otomatis"
                             : ex.accessMode === "FORCE_OPEN"
-                              ? "Dibuka Manual"
+                              ? ex.overrideExpiresAt
+                                ? `Dibuka manual s.d. ${formatWibTimeWindow(ex.overrideExpiresAt, ex.overrideExpiresAt).split("–")[0].trim()} WIB`
+                                : "Dibuka Manual"
                               : "Ditutup Manual"}
                         </span>
                       </div>
@@ -621,7 +655,9 @@ export function ExamsManagerClient() {
                     {ex.accessMode === "AUTO"
                       ? "Jadwal Otomatis"
                       : ex.accessMode === "FORCE_OPEN"
-                        ? "Dibuka Manual"
+                        ? ex.overrideExpiresAt
+                          ? `Dibuka manual s.d. ${formatWibTimeWindow(ex.overrideExpiresAt, ex.overrideExpiresAt).split("–")[0].trim()} WIB`
+                          : "Dibuka Manual"
                         : "Ditutup Manual"}
                   </strong>
                 </div>
@@ -761,6 +797,7 @@ export function ExamsManagerClient() {
               <Input
                 id="ex-name"
                 required
+                maxLength={160}
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 placeholder="Contoh: Asesmen Tengah Semester — Matematika"
@@ -776,9 +813,9 @@ export function ExamsManagerClient() {
                 value={formSubjectId}
                 onChange={(e) => setFormSubjectId(Number(e.target.value))}
               >
-                {refs.subjects.map((s) => (
+                {formSubjects.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.code})
+                    {s.name} ({s.code}){s.isActive ? "" : " (nonaktif)"}
                   </option>
                 ))}
               </Select>
@@ -791,11 +828,11 @@ export function ExamsManagerClient() {
               </span>
               <div className="space-y-3 rounded-[16px] bg-[#EFECE6] p-3">
                 {Array.from(
-                  new Set(refs.classes.map((cls) => cls.gradeLevel))
+                  new Set(formClasses.map((cls) => cls.gradeLevel))
                 )
                   .sort(compareGradeLevels)
                   .map((grade) => {
-                    const gradeClasses = refs.classes
+                    const gradeClasses = formClasses
                       .filter((cls) => cls.gradeLevel === grade)
                       .sort((a, b) => a.name.localeCompare(b.name, "id"));
                     const allChecked = gradeClasses.every((cls) =>
@@ -848,7 +885,7 @@ export function ExamsManagerClient() {
                                   }
                                   className="h-4 w-4 accent-[#382429]"
                                 />
-                                <span>{cls.name}</span>
+                                <span>{cls.name}{cls.isActive ? "" : " (nonaktif)"}</span>
                               </label>
                             );
                           })}
@@ -918,6 +955,7 @@ export function ExamsManagerClient() {
               <Textarea
                 id="ex-desc"
                 rows={3}
+                maxLength={1000}
                 value={formDescription}
                 onChange={(e) => setFormDescription(e.target.value)}
                 placeholder="Petunjuk pengerjaan untuk siswa..."

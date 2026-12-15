@@ -6,6 +6,7 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  ErrorBanner,
   Input,
   Modal,
   SkeletonList,
@@ -27,6 +28,7 @@ export function ClassesManagerClient() {
   const [rows, setRows] = useState<ClassRow[]>([]);
   const [years, setYears] = useState<Array<{ id: number; name: string; isActive: boolean }>>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClassRow | null>(null);
@@ -49,10 +51,16 @@ export function ClassesManagerClient() {
         fetch("/api/operator/classes", { cache: "no-store" }),
         fetch("/api/operator/settings", { cache: "no-store" }),
       ]);
+      if (!clsRes.ok || !setRes.ok) throw new Error("classes failed");
       const clsJson = await clsRes.json();
       const setJson = await setRes.json();
       setRows(clsJson.classes ?? []);
       setYears(setJson.academicYears ?? []);
+      setLoadError(null);
+    } catch {
+      setLoadError(
+        "Gagal memuat daftar kelas. Periksa koneksi atau login ulang, lalu coba lagi."
+      );
     } finally {
       setLoading(false);
     }
@@ -164,6 +172,9 @@ export function ClassesManagerClient() {
 
   return (
     <div className="space-y-5">
+      {loadError && (
+        <ErrorBanner title="Gagal Memuat Kelas" message={loadError} onRetry={loadData} />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#24181C]">Manajemen Kelas</h1>

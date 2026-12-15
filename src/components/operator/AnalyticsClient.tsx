@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, HelpCircle, Info } from "lucide-react";
-import { SkeletonList } from "@/components/ui/Primitives";
+import { ErrorBanner, SkeletonList } from "@/components/ui/Primitives";
+import { useAutoRefresh } from "./useAutoRefresh";
 
 const LABEL_SUCCESS_TOOLTIP =
   "Jumlah klik yang berhasil diarahkan ke link ujian.";
@@ -57,13 +58,36 @@ interface AnalyticsData {
 export function AnalyticsClient() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const res = await fetch("/api/operator/analytics", { cache: "no-store" });
+      if (!res.ok) throw new Error("analytics failed");
+      const json = await res.json();
+      setData(json);
+      setError(null);
+    } catch {
+      setError("Gagal memuat statistik akses ujian.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("/api/operator/analytics", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((json) => setData(json))
-      .finally(() => setLoading(false));
-  }, []);
+    loadData();
+  }, [loadData]);
+
+  useAutoRefresh(loadData);
+
+  if (error && !data) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-extrabold">Statistik Akses Ujian</h1>
+        <ErrorBanner title="Gagal Memuat Statistik" message={error} onRetry={loadData} />
+      </div>
+    );
+  }
 
   if (loading || !data) {
     return (

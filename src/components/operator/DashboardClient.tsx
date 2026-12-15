@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatWibDateShort, formatWibTimeWindow } from "@/lib/client-format";
+import { useAutoRefresh } from "./useAutoRefresh";
 
 interface UpcomingExamItem {
   id: number;
@@ -32,6 +33,7 @@ interface UpcomingExamItem {
   startAt: string;
   endAt: string;
   effectiveStatus: string;
+  reasonCode?: string;
   accessMode: string;
   classes?: Array<{ id: number; name: string }>;
 }
@@ -45,6 +47,7 @@ interface DashboardMetrics {
   openExamsCount: number;
   scheduledExamsCount: number;
   closedExamsCount: number;
+  finishedExamsCount?: number;
   totalAccessClicksToday: number;
   upcomingExams: UpcomingExamItem[];
 }
@@ -81,6 +84,8 @@ export function DashboardClient({
   useEffect(() => {
     loadMetrics();
   }, [loadMetrics]);
+
+  useAutoRefresh(loadMetrics);
 
   async function quickOverride(
     examId: number,
@@ -179,7 +184,7 @@ export function DashboardClient({
               </p>
             </div>
             <span className="rounded-full bg-[#4A3238] px-3 py-1 text-xs font-bold text-[#C2E14A]">
-              {data.scheduledExamsCount} terjadwal
+              {data.scheduledExamsCount} belum mulai (total)
             </span>
           </div>
           <Link
@@ -219,7 +224,7 @@ export function DashboardClient({
               {data.totalExamSchedules}
             </p>
             <p className="text-xs text-[#5B524B]">
-              {data.closedExamsCount} ujian ditutup
+              {data.closedExamsCount} ditutup manual • {data.finishedExamsCount ?? 0} selesai
             </p>
           </div>
         </div>
@@ -275,7 +280,7 @@ export function DashboardClient({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status={ex.effectiveStatus} />
+                    <StatusBadge status={ex.effectiveStatus} reasonCode={ex.reasonCode} />
                     {ex.accessMode !== "AUTO" && (
                       <span className="rounded-full bg-[#EAE6DD] px-2.5 py-0.5 text-[11px] font-bold text-[#5B524B]">
                         {ex.accessMode === "FORCE_OPEN"
