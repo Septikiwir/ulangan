@@ -96,6 +96,7 @@ export function ExamsManagerClient() {
   const [rescheduleStartLocal, setRescheduleStartLocal] = useState("");
   const [rescheduleEndLocal, setRescheduleEndLocal] = useState("");
   const [rescheduleSaving, setRescheduleSaving] = useState(false);
+  const [rescheduleMode, setRescheduleMode] = useState<"reschedule" | "reopen">("reschedule");
   const [deletePending, setDeletePending] = useState<ExamRow | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -305,10 +306,19 @@ export function ExamsManagerClient() {
   }
 
 
-  function openReschedule(exam: ExamRow) {
+  function openReschedule(exam: ExamRow, mode: "reschedule" | "reopen" = "reschedule") {
+    setRescheduleMode(mode);
     setRescheduleExam(exam);
-    setRescheduleStartLocal(toJakartaInputValue(exam.startAt));
-    setRescheduleEndLocal(toJakartaInputValue(exam.endAt));
+    if (mode === "reopen") {
+      const now = new Date();
+      setRescheduleStartLocal(toJakartaInputValue(now.toISOString()));
+      setRescheduleEndLocal(
+        toJakartaInputValue(new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString())
+      );
+    } else {
+      setRescheduleStartLocal(toJakartaInputValue(exam.startAt));
+      setRescheduleEndLocal(toJakartaInputValue(exam.endAt));
+    }
   }
 
   async function executeReschedule() {
@@ -333,14 +343,14 @@ export function ExamsManagerClient() {
         }),
       });
       if (!res.ok) {
-        showToast("Gagal menjadwal ulang ujian.", "error");
+        showToast(rescheduleMode === "reopen" ? "Gagal membuka kembali ujian." : "Gagal menjadwal ulang ujian.", "error");
         return;
       }
-      showToast("Jadwal ujian berhasil diubah (reschedule).", "success");
+      showToast(rescheduleMode === "reopen" ? "Ujian dibuka kembali dengan jadwal baru." : "Jadwal ujian berhasil diubah (reschedule).", "success");
       setRescheduleExam(null);
       await loadExams();
     } catch {
-      showToast("Terjadi gangguan koneksi saat reschedule.", "error");
+      showToast("Terjadi gangguan koneksi saat menyimpan jadwal.", "error");
     } finally {
       setRescheduleSaving(false);
     }
@@ -520,7 +530,17 @@ export function ExamsManagerClient() {
                     </td>
                     <td className="p-3 align-top">
                       <div className="flex flex-wrap gap-1.5">
-                        {ex.effectiveStatus !== "OPEN" ? (
+                        {ex.effectiveStatus === "CLOSED" && ex.reasonCode === "ENDED" ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => openReschedule(ex, "reopen")}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Buka Kembali
+                          </Button>
+                        ) : ex.effectiveStatus !== "OPEN" ? (
                           <Button
                             type="button"
                             variant="lime"
@@ -567,15 +587,18 @@ export function ExamsManagerClient() {
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => openReschedule(ex)}
-                        >
-                          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Reschedule
-                        </Button>
+                        {ex.effectiveStatus !== "OPEN" &&
+                          !(ex.effectiveStatus === "CLOSED" && ex.reasonCode === "ENDED") && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => openReschedule(ex)}
+                            >
+                              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                              Reschedule
+                            </Button>
+                          )}
                         <Button
                           type="button"
                           size="sm"
@@ -648,7 +671,17 @@ export function ExamsManagerClient() {
                 </div>
 
                 <div className="flex flex-wrap gap-2 border-t border-[#EFECE6] pt-3">
-                  {ex.effectiveStatus !== "OPEN" ? (
+                  {ex.effectiveStatus === "CLOSED" && ex.reasonCode === "ENDED" ? (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => openReschedule(ex, "reopen")}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Buka Kembali
+                    </Button>
+                  ) : ex.effectiveStatus !== "OPEN" ? (
                     <Button
                       type="button"
                       variant="lime"
@@ -693,14 +726,17 @@ export function ExamsManagerClient() {
                   >
                     Edit
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => openReschedule(ex)}
-                  >
-                    Reschedule
-                  </Button>
+                  {ex.effectiveStatus !== "OPEN" &&
+                    !(ex.effectiveStatus === "CLOSED" && ex.reasonCode === "ENDED") && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => openReschedule(ex)}
+                      >
+                        Reschedule
+                      </Button>
+                    )}
                   <Button
                     type="button"
                     size="sm"
@@ -1018,12 +1054,13 @@ export function ExamsManagerClient() {
       <Modal
         open={Boolean(rescheduleExam)}
         onClose={() => setRescheduleExam(null)}
-        title={`Reschedule — ${rescheduleExam?.name ?? ""}`}
+        title={`${rescheduleMode === "reopen" ? "Buka Kembali" : "Reschedule"} — ${rescheduleExam?.name ?? ""}`}
       >
         <div className="space-y-4">
           <p className="text-xs leading-relaxed text-[#5B524B]">
-            Ubah tanggal serta jam buka dan jam tutup (WIB). Status ujian
-            mengikuti jadwal baru secara otomatis.
+            {rescheduleMode === "reopen"
+              ? "Ujian ini sudah selesai. Tentukan jam buka dan jam tutup baru (WIB) untuk membukanya kembali, misalnya untuk susulan. Status ujian mengikuti jadwal baru secara otomatis."
+              : "Ubah tanggal serta jam buka dan jam tutup (WIB). Status ujian mengikuti jadwal baru secara otomatis."}
           </p>
           <div>
             <label htmlFor="rs-start" className="mb-1 block text-xs font-bold">
@@ -1060,7 +1097,7 @@ export function ExamsManagerClient() {
               onClick={executeReschedule}
               disabled={rescheduleSaving}
             >
-              {rescheduleSaving ? "Menyimpan..." : "Simpan Jadwal Baru"}
+              {rescheduleSaving ? "Menyimpan..." : rescheduleMode === "reopen" ? "Buka Kembali" : "Simpan Jadwal Baru"}
             </Button>
           </div>
         </div>
