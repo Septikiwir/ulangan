@@ -1,11 +1,14 @@
-export function formatWibClock(epochMs: number, timeZone = "Asia/Jakarta"): string {
+// Semua waktu selalu ditampilkan dalam WIB (Asia/Jakarta).
+const WIB_TIME_ZONE = "Asia/Jakarta";
+
+export function formatWibClock(epochMs: number, _timeZone = "Asia/Jakarta"): string {
   const date = new Date(epochMs);
   const parts = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
-    timeZone,
+    timeZone: WIB_TIME_ZONE,
   }).formatToParts(date);
   const h = parts.find((p) => p.type === "hour")?.value ?? "00";
   const m = parts.find((p) => p.type === "minute")?.value ?? "00";
@@ -15,41 +18,41 @@ export function formatWibClock(epochMs: number, timeZone = "Asia/Jakarta"): stri
 
 export function formatWibDateFull(
   epochMs: number,
-  timeZone = "Asia/Jakarta"
+  _timeZone = "Asia/Jakarta"
 ): string {
   return new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone,
+    timeZone: WIB_TIME_ZONE,
   }).format(new Date(epochMs));
 }
 
 export function formatWibDateShort(
   iso: string,
-  timeZone = "Asia/Jakarta"
+  _timeZone = "Asia/Jakarta"
 ): string {
   return new Intl.DateTimeFormat("id-ID", {
     weekday: "short",
     day: "2-digit",
     month: "short",
     year: "numeric",
-    timeZone,
+    timeZone: WIB_TIME_ZONE,
   }).format(new Date(iso));
 }
 
 export function formatWibTimeWindow(
   startIso: string,
   endIso: string,
-  timeZone = "Asia/Jakarta"
+  _timeZone = "Asia/Jakarta"
 ): string {
   const fmt = (iso: string) => {
     const parts = new Intl.DateTimeFormat("en-GB", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
-      timeZone,
+      timeZone: WIB_TIME_ZONE,
     }).formatToParts(new Date(iso));
     const h = parts.find((p) => p.type === "hour")?.value ?? "00";
     const m = parts.find((p) => p.type === "minute")?.value ?? "00";

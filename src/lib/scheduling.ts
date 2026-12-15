@@ -173,14 +173,14 @@ function formatTimeParts(date: Date, timeZone: string): string {
 export function formatJakartaTimeRange(
   startAt: Date,
   endAt: Date,
-  timeZone = "Asia/Jakarta"
+  // Selalu WIB (Asia/Jakarta), parameter dipertahankan untuk kompatibilitas pemanggil.
+  _timeZone = "Asia/Jakarta"
 ): string {
-  const suffix = timeZone === "Asia/Jakarta" ? "WIB" : timeZone;
-  return `${formatTimeParts(startAt, timeZone)} – ${formatTimeParts(endAt, timeZone)} ${suffix}`;
+  return `${formatTimeParts(startAt, "Asia/Jakarta")} – ${formatTimeParts(endAt, "Asia/Jakarta")} WIB`;
 }
 
-export function formatJakartaDate(date: Date, timeZone = "Asia/Jakarta"): string {
-  return getCachedFormatter(dateFormatterCache, "id-ID", timeZone, {
+export function formatJakartaDate(date: Date, _timeZone = "Asia/Jakarta"): string {
+  return getCachedFormatter(dateFormatterCache, "id-ID", "Asia/Jakarta", {
     weekday: "short",
     day: "2-digit",
     month: "short",
@@ -188,8 +188,8 @@ export function formatJakartaDate(date: Date, timeZone = "Asia/Jakarta"): string
   }).format(date);
 }
 
-export function getJakartaDateKey(date: Date, timeZone = "Asia/Jakarta"): string {
-  const parts = getCachedFormatter(dateKeyFormatterCache, "en-CA", timeZone, {
+export function getJakartaDateKey(date: Date, _timeZone = "Asia/Jakarta"): string {
+  const parts = getCachedFormatter(dateKeyFormatterCache, "en-CA", "Asia/Jakarta", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

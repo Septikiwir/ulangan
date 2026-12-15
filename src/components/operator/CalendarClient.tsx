@@ -101,7 +101,7 @@ function formatWibTimeCompact(startIso: string, endIso: string, tz: string): str
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
-      timeZone: tz || "Asia/Jakarta",
+      timeZone: "Asia/Jakarta",
     }).formatToParts(new Date(iso));
     const h = parts.find((p) => p.type === "hour")?.value ?? "00";
     const m = parts.find((p) => p.type === "minute")?.value ?? "00";
