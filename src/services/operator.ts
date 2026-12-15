@@ -457,6 +457,7 @@ export async function listOperatorExams(
     pageSize?: number;
     q?: string;
     publicationStatus?: string;
+    statusTag?: string;
     classId?: number;
     subjectId?: number;
     includeArchived?: boolean;
@@ -495,12 +496,28 @@ export async function listOperatorExams(
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const [{ total }] = await db
+  const statusTag = opts.statusTag?.toUpperCase();
+  const tagMatches = (effectiveStatus: string, reasonCode: string) => {
+    switch (statusTag) {
+      case "SELESAI":
+        return effectiveStatus === "CLOSED" && reasonCode === "ENDED";
+      case "BELUM_MULAI":
+        return effectiveStatus === "SCHEDULED";
+      case "DIBUKA":
+        return effectiveStatus === "OPEN";
+      case "DRAF":
+        return effectiveStatus === "DRAFT";
+      default:
+        return true;
+    }
+  };
+
+  const [{ total: totalBeforeTag }] = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(exams)
     .where(whereClause);
 
-  const rows = await db
+  const rowsQuery = db
     .select({
       exam: exams,
       subjectName: subjects.name,
@@ -511,9 +528,20 @@ export async function listOperatorExams(
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
     .innerJoin(semesters, eq(exams.semesterId, semesters.id))
     .where(whereClause)
-    .orderBy(desc(exams.startAt), desc(exams.id))
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
+    .orderBy(desc(exams.startAt), desc(exams.id));
+  const allRows = statusTag
+    ? await rowsQuery
+    : await rowsQuery.limit(pageSize).offset((page - 1) * pageSize);
+  const filteredRows = statusTag
+    ? allRows.filter(({ exam }) => {
+        const evalRes = evaluateExamAccess(exam, nowUtc);
+        return tagMatches(evalRes.effectiveStatus, evalRes.reasonCode);
+      })
+    : allRows;
+  const total = statusTag ? filteredRows.length : totalBeforeTag;
+  const rows = statusTag
+    ? filteredRows.slice((page - 1) * pageSize, page * pageSize)
+    : filteredRows;
 
   const examIds = rows.map((r) => r.exam.id);
   const classMappings =
@@ -577,6 +605,7 @@ export async function listOperatorExams(
       overrideExpiresAt: exam.overrideExpiresAt?.toISOString() ?? null,
       isPostponed: exam.isPostponed,
       effectiveStatus: evalRes.effectiveStatus,
+      reasonCode: evalRes.reasonCode,
       accessible: evalRes.accessible,
       classes: classesByExam.get(exam.id) ?? [],
       clickCount: clicksByExam.get(exam.id) ?? 0,

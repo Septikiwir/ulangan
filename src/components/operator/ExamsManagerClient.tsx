@@ -54,6 +54,7 @@ interface ExamRow {
   overrideExpiresAt: string | null;
   isPostponed: boolean;
   effectiveStatus: string;
+  reasonCode?: string;
   accessible: boolean;
   classes: Array<{ id: number; name: string }>;
   clickCount: number;
@@ -147,7 +148,7 @@ export function ExamsManagerClient() {
     const params = new URLSearchParams({
       page: String(page),
       pageSize: String(pageSize),
-      publicationStatus: pubFilter,
+      statusTag: pubFilter,
       includeArchived: String(includeArchived),
     });
     if (q.trim()) params.set("q", q.trim());
@@ -413,7 +414,7 @@ export function ExamsManagerClient() {
           />
         </div>
         <Select
-          aria-label="Filter status publikasi"
+          aria-label="Filter status ujian"
           value={pubFilter}
           onChange={(e) => {
             setPage(1);
@@ -421,11 +422,11 @@ export function ExamsManagerClient() {
           }}
           className="bg-[#EFECE6]"
         >
-          <option value="ALL">Semua Publikasi</option>
-          <option value="PUBLISHED">Terbit</option>
-          <option value="DRAFT">Draf</option>
-          <option value="CANCELLED">Dibatalkan</option>
-          <option value="ARCHIVED">Arsip</option>
+          <option value="ALL">Semua Status</option>
+          <option value="SELESAI">Selesai</option>
+          <option value="BELUM_MULAI">Belum Mulai</option>
+          <option value="DIBUKA">Dibuka</option>
+          <option value="DRAF">Draf</option>
         </Select>
         <Select
           aria-label="Filter kelas"
@@ -603,7 +604,7 @@ export function ExamsManagerClient() {
                     </td>
                     <td className="p-3 align-top">
                       <div className="flex flex-col items-start gap-1">
-                        <StatusBadge status={ex.effectiveStatus} />
+                        <StatusBadge status={ex.effectiveStatus} reasonCode={ex.reasonCode} />
                         <span className="text-[11px] font-bold text-[#5B524B]">
                           {ex.accessMode === "AUTO"
                             ? "Jadwal Otomatis"
@@ -718,7 +719,7 @@ export function ExamsManagerClient() {
                       </h2>
                     </div>
                   </div>
-                  <StatusBadge status={ex.effectiveStatus} />
+                  <StatusBadge status={ex.effectiveStatus} reasonCode={ex.reasonCode} />
                 </div>
 
                 <div className="text-xs font-medium text-[#5B524B] tabular-nums">
