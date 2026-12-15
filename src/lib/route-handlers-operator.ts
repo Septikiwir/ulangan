@@ -159,7 +159,9 @@ export async function handleOperatorClassUpdate(
         ? null
         : existing.archivedAt;
 
-  const [updated] = await db
+  let updated;
+  try {
+    [updated] = await db
     .update(classes)
     .set({
       name: parsed.data.name ?? existing.name,
@@ -173,6 +175,12 @@ export async function handleOperatorClassUpdate(
     })
     .where(eq(classes.id, classId))
     .returning();
+  } catch {
+    return jsonNoStore(
+      { error: "Nama kelas sudah terdaftar pada tahun ajaran tersebut." },
+      409
+    );
+  }
 
   await writeAuditLog(db, {
     userId: auth.session.user.id,
@@ -338,7 +346,9 @@ export async function handleOperatorSubjectUpdate(
     return jsonNoStore({ error: "Mata pelajaran tidak ditemukan." }, 404);
   }
 
-  const [updated] = await db
+  let updated;
+  try {
+    [updated] = await db
     .update(subjects)
     .set({
       name: parsed.data.name ?? existing.name,
@@ -353,6 +363,9 @@ export async function handleOperatorSubjectUpdate(
     })
     .where(eq(subjects.id, subjectId))
     .returning();
+  } catch {
+    return jsonNoStore({ error: "Kode mata pelajaran sudah digunakan." }, 409);
+  }
 
   await writeAuditLog(db, {
     userId: auth.session.user.id,

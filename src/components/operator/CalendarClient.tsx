@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   ChevronLeft,
@@ -13,6 +14,7 @@ import {
 import { clsx } from "clsx";
 import { Button, Modal, Select, StatusBadge } from "@/components/ui/Primitives";
 import { formatWibDateShort, formatWibTimeWindow } from "@/lib/client-format";
+import { useAutoRefresh } from "./useAutoRefresh";
 
 export interface CalendarExamItem {
   id: number;
@@ -141,6 +143,9 @@ export function CalendarClient({
   subjects: Array<{ id: number; name: string }>;
   todayWibKey: string;
 }) {
+  const router = useRouter();
+  useAutoRefresh(() => router.refresh());
+
   const [todayYear, todayMonth] = useMemo(() => {
     const [y, m] = todayWibKey.split("-").map(Number);
     return [y || 2026, (m || 1) - 1];

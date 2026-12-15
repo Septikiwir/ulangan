@@ -133,6 +133,7 @@ export function StudentPortalClient({
   const [exams, setExams] = useState<PublicExam[]>([]);
   const [loadingExams, setLoadingExams] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [classGoneNotice, setClassGoneNotice] = useState<string | null>(null);
   const [showingStaleCache, setShowingStaleCache] = useState<boolean>(false);
 
   // Server time authority offset (serverTimeMs - clientDateNowMs)
@@ -150,6 +151,34 @@ export function StudentPortalClient({
     () => bootstrap.classes.find((c) => c.id === savedClassId) ?? null,
     [bootstrap.classes, savedClassId]
   );
+
+  // Bila kelas tersimpan hilang dari bootstrap (dinonaktifkan operator),
+  // kembali ke pilih tingkat dengan pesan, bukan halaman kosong.
+  useEffect(() => {
+    if (
+      viewMode === "schedule" &&
+      savedClassId !== null &&
+      bootstrap.classes.length > 0 &&
+      !bootstrap.classes.some((c) => c.id === savedClassId)
+    ) {
+      setClassGoneNotice(
+        "Kelas yang kamu pilih sudah tidak tersedia. Silakan pilih tingkat dan kelas lagi."
+      );
+      setSavedClassId(null);
+      setExams([]);
+      setViewMode("pick-level");
+      try {
+        window.localStorage.removeItem(STORAGE_CLASS_KEY);
+        window.history.replaceState(
+          { ...(window.history.state ?? {}), portalStep: "pick-level", grade: null, classId: null },
+          "",
+          "/pilih-tingkat"
+        );
+      } catch {
+        // ignore
+      }
+    }
+  }, [viewMode, savedClassId, bootstrap.classes]);
 
   // Tick every 1 second for live WIB server clock & countdowns
   useEffect(() => {
@@ -397,14 +426,22 @@ export function StudentPortalClient({
     };
   }, [bootstrap.classes, savedClassId]);
 
-  // Fetch class exams with timeout + abort
+  // Fetch class exams with timeout + abort. Hanya fetch terakhir yang boleh
+  // mengubah state; abort karena ter-supersede bukan error koneksi.
   const activeFetchRef = useRef<AbortController | null>(null);
+  const fetchSeqRef = useRef(0);
   const fetchClassSchedule = useCallback(
     async (classId: number, currentFilter: "today" | "tomorrow" | "all") => {
       activeFetchRef.current?.abort();
       const controller = new AbortController();
       activeFetchRef.current = controller;
-      const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+      const seq = ++fetchSeqRef.current;
+      const isLatest = () => seq === fetchSeqRef.current;
+      let timedOut = false;
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, 8000);
 
       setFetchError(null);
       try {
@@ -419,6 +456,7 @@ export function StudentPortalClient({
           throw new Error(`HTTP ${res.status}`);
         }
         const data = await res.json();
+        if (!isLatest()) return;
         setExams(data.exams ?? []);
         if (data.serverTime) {
           setServerOffsetMs(new Date(data.serverTime).getTime() - Date.now());
@@ -435,30 +473,33 @@ export function StudentPortalClient({
           })
         );
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          setFetchError(
-            "Permintaan ke server melebihi batas waktu. Periksa koneksi Anda."
-          );
-        } else {
-          setFetchError(
-            "Tidak dapat terhubung ke server portal ujian saat ini."
-          );
-        }
+        if (!isLatest()) return;
+        const isAbort = err instanceof DOMException && err.name === "AbortError";
+        if (isAbort && !timedOut) return;
+        setFetchError(
+          isAbort
+            ? "Permintaan ke server melebihi batas waktu. Periksa koneksi Anda."
+            : "Tidak dapat terhubung ke server portal ujian saat ini."
+        );
         setServerReachable(false);
 
         const cachedRaw = safeReadLocal(`${STORAGE_SCHEDULE_PREFIX}${classId}`);
         if (cachedRaw) {
           try {
             const cached = JSON.parse(cachedRaw);
-            setExams(cached.exams ?? []);
-            setShowingStaleCache(true);
+            // Cache hanya valid untuk filter yang sama agar daftar tidak
+            // menyesatkan di bawah tab filter lain.
+            if (cached.filter === currentFilter) {
+              setExams(cached.exams ?? []);
+              setShowingStaleCache(true);
+            }
           } catch {
             // ignore corrupted cache
           }
         }
       } finally {
         window.clearTimeout(timeoutId);
-        setLoadingExams(false);
+        if (isLatest()) setLoadingExams(false);
       }
     },
     []
@@ -785,7 +826,12 @@ export function StudentPortalClient({
   const openExams = exams.filter((e) => e.effectiveStatus === "OPEN");
   const featuredOpenExam = openExams[0] ?? null;
   const scheduledCount = exams.filter((e) => e.effectiveStatus === "SCHEDULED").length;
-  const closedCount = exams.filter((e) => e.effectiveStatus === "CLOSED").length;
+  const closedCount = exams.filter(
+    (e) => e.effectiveStatus === "CLOSED" && e.reasonCode !== "ENDED"
+  ).length;
+  const finishedCount = exams.filter(
+    (e) => e.effectiveStatus === "CLOSED" && e.reasonCode === "ENDED"
+  ).length;
 
   return (
     <div className="min-h-screen bg-[#EFECE6] text-[#24181C] pb-10">
@@ -899,6 +945,14 @@ export function StudentPortalClient({
         {/* PORTAL SISWA MAIN CONTENT (3 Alur Utama: Pilih Tingkat -> Pilih Kelas -> Jadwal Ujian) */}
         <main className="space-y-5">
             {/* STEP 1 — PILIH TINGKAT KELAS */}
+            {classGoneNotice && viewMode === "pick-level" && (
+              <div
+                role="alert"
+                className="mb-4 rounded-[20px] bg-[#FEF0D6] px-4 py-3 text-sm font-semibold text-[#6B3806]"
+              >
+                {classGoneNotice}
+              </div>
+            )}
             {viewMode === "pick-level" && (
               <section aria-label="Pemilihan Tingkat Kelas" className="space-y-4">
                 {/* Clean External Top Info Bar (Date only; Batal button removed) */}
@@ -1160,7 +1214,7 @@ export function StudentPortalClient({
                     description="Belum ada sesi yang dibuka saat ini. Baca kembali persiapanmu sambil menunggu."
                     extraInfo={
                       <p className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-[#FFF4D9]">
-                        {scheduledCount} jadwal terjadwal • {closedCount} selesai
+                        {scheduledCount} belum mulai • {closedCount} ditutup • {finishedCount} selesai
                       </p>
                     }
                   />
@@ -1382,13 +1436,13 @@ export function StudentPortalClient({
                                   disabled
                                   className="inline-flex min-h-[44px] flex-1 cursor-not-allowed items-center justify-center rounded-full bg-[#EAE6DD] px-4 text-xs font-bold text-[#6B615A]"
                                 >
-                                  {!isConnectionHealthy
-                                    ? "Menunggu Koneksi Tersambung..."
-                                    : isScheduled
-                                      ? "Belum Mulai"
-                                      : isEnded
-                                            ? "Sudah Selesai"
-                                            : "Ditutup"}
+                                  {isEnded
+                                    ? "Sudah Selesai"
+                                    : exam.effectiveStatus === "CLOSED"
+                                      ? "Ditutup"
+                                      : !isConnectionHealthy
+                                        ? "Menunggu Koneksi Tersambung..."
+                                        : "Belum Mulai"}
                                 </button>
                               )}
                               <Link

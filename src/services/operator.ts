@@ -28,6 +28,58 @@ export async function getDefaultOverrideExpiryMinutes(
   return settings?.defaultOverrideExpiryMinutes ?? 180;
 }
 
+async function validateExamReferences(
+  db: AppDatabase,
+  input: { subjectId: number; semesterId: number; classIds: number[] },
+  existing?: { subjectId: number; semesterId: number; classIds: number[] }
+) {
+  const [subject] = await db
+    .select({ id: subjects.id, name: subjects.name, isActive: subjects.isActive })
+    .from(subjects)
+    .where(eq(subjects.id, input.subjectId))
+    .limit(1);
+  if (!subject) {
+    throw new Error("Mata pelajaran yang dipilih tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+  }
+  if (!subject.isActive && existing?.subjectId !== subject.id) {
+    throw new Error(`Mata pelajaran "${subject.name}" sudah nonaktif. Pilih mata pelajaran yang aktif.`);
+  }
+
+  const [semester] = await db
+    .select({ id: semesters.id, name: semesters.name, isActive: semesters.isActive })
+    .from(semesters)
+    .where(eq(semesters.id, input.semesterId))
+    .limit(1);
+  if (!semester) {
+    throw new Error("Semester yang dipilih tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+  }
+  if (!semester.isActive && existing?.semesterId !== semester.id) {
+    throw new Error(`Semester "${semester.name}" sudah tidak aktif. Ujian baru harus memakai semester aktif.`);
+  }
+
+  const uniqueClassIds = [...new Set(input.classIds)];
+  const classRows = await db
+    .select({
+      id: classes.id,
+      name: classes.name,
+      isActive: classes.isActive,
+      archivedAt: classes.archivedAt,
+    })
+    .from(classes)
+    .where(inArray(classes.id, uniqueClassIds));
+  const byId = new Map(classRows.map((c) => [c.id, c]));
+  for (const classId of uniqueClassIds) {
+    const cls = byId.get(classId);
+    if (!cls) {
+      throw new Error("Ada kelas peserta yang tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+    }
+    const inactive = !cls.isActive || cls.archivedAt !== null;
+    if (inactive && !(existing?.classIds ?? []).includes(classId)) {
+      throw new Error(`Kelas "${cls.name}" sudah nonaktif. Pilih kelas peserta yang aktif.`);
+    }
+  }
+}
+
 export async function createExamRecord(
   db: AppDatabase,
   operatorId: number,
@@ -59,6 +111,11 @@ export async function createExamRecord(
   }
 
   const uniqueClassIds = [...new Set(input.classIds)];
+  await validateExamReferences(db, {
+    subjectId: input.subjectId,
+    semesterId: input.semesterId,
+    classIds: uniqueClassIds,
+  });
   const publicId = generateExamPublicId();
 
   const created = await db.transaction(async (tx) => {
@@ -171,6 +228,20 @@ export async function updateExamRecord(
     .from(examClasses)
     .where(eq(examClasses.examId, examId));
   const affectedClassIds = new Set(existingClasses.map((c) => c.classId));
+
+  await validateExamReferences(
+    db,
+    {
+      subjectId: input.subjectId ?? existing.subjectId,
+      semesterId: input.semesterId ?? existing.semesterId,
+      classIds: input.classIds ?? existingClasses.map((c) => c.classId),
+    },
+    {
+      subjectId: existing.subjectId,
+      semesterId: existing.semesterId,
+      classIds: existingClasses.map((c) => c.classId),
+    }
+  );
 
   const updated = await db.transaction(async (tx) => {
     const nextPub = input.publicationStatus ?? existing.publicationStatus;
@@ -394,8 +465,14 @@ export async function listOperatorExams(
     conditions.push(eq(exams.subjectId, opts.subjectId));
   }
   if (opts.q?.trim()) {
-    const pattern = `%${opts.q.trim().toLowerCase()}%`;
-    conditions.push(sql`lower(${exams.name}) like ${pattern}`);
+    const escaped = opts.q
+      .trim()
+      .toLowerCase()
+      .replace(/\\/g, "\\\\")
+      .replace(/%/g, "\\%")
+      .replace(/_/g, "\\_");
+    const pattern = `%${escaped}%`;
+    conditions.push(sql`lower(${exams.name}) like ${pattern} escape '\\'`);
   }
   if (opts.classId) {
     const matchingExamIds = await db
@@ -812,6 +889,7 @@ export async function getOperatorDashboardMetrics(
   let openCount = 0;
   let scheduledCount = 0;
   let closedCount = 0;
+  let finishedCount = 0;
 
   const upcomingExams: Array<{
     id: number;
@@ -821,9 +899,11 @@ export async function getOperatorDashboardMetrics(
     startAt: string;
     endAt: string;
     effectiveStatus: string;
+    reasonCode: string;
     accessMode: string;
     classes: Array<{ id: number; name: string }>;
   }> = [];
+  const upcomingCandidates: typeof upcomingExams = [];
 
   for (const exam of allExams) {
     const evalRes = evaluateExamAccess(exam, nowUtc);
@@ -833,13 +913,16 @@ export async function getOperatorDashboardMetrics(
     }
     if (evalRes.effectiveStatus === "OPEN") openCount++;
     else if (evalRes.effectiveStatus === "SCHEDULED") scheduledCount++;
-    else if (evalRes.effectiveStatus === "CLOSED") closedCount++;
+    else if (evalRes.effectiveStatus === "CLOSED") {
+      if (evalRes.reasonCode === "ENDED") finishedCount++;
+      else closedCount++;
+    }
 
     if (
-      (evalRes.effectiveStatus === "OPEN" || evalRes.effectiveStatus === "SCHEDULED") &&
-      upcomingExams.length < 6
+      evalRes.effectiveStatus === "OPEN" ||
+      evalRes.effectiveStatus === "SCHEDULED"
     ) {
-      upcomingExams.push({
+      upcomingCandidates.push({
         id: exam.id,
         publicId: exam.publicId,
         name: exam.name,
@@ -847,11 +930,30 @@ export async function getOperatorDashboardMetrics(
         startAt: exam.startAt.toISOString(),
         endAt: exam.endAt.toISOString(),
         effectiveStatus: evalRes.effectiveStatus,
+        reasonCode: evalRes.reasonCode,
         accessMode: exam.accessMode,
         classes: [],
       });
     }
   }
+
+  // Kontrol cepat: ujian hari ini dulu, lalu yang paling dekat dengan
+  // sekarang, agar ujian lama yang dibuka manual tidak mendominasi.
+  upcomingCandidates.sort((a, b) => {
+    const aToday =
+      getJakartaDateKey(new Date(a.startAt)) === todayKey ? 0 : 1;
+    const bToday =
+      getJakartaDateKey(new Date(b.startAt)) === todayKey ? 0 : 1;
+    if (aToday !== bToday) return aToday - bToday;
+    const aOpen = a.effectiveStatus === "OPEN" ? 0 : 1;
+    const bOpen = b.effectiveStatus === "OPEN" ? 0 : 1;
+    if (aOpen !== bOpen) return aOpen - bOpen;
+    return (
+      Math.abs(new Date(a.startAt).getTime() - nowUtc.getTime()) -
+      Math.abs(new Date(b.startAt).getTime() - nowUtc.getTime())
+    );
+  });
+  upcomingExams.push(...upcomingCandidates.slice(0, 6));
 
   if (upcomingExams.length > 0) {
     const upIds = upcomingExams.map((u) => u.id);
@@ -903,6 +1005,7 @@ export async function getOperatorDashboardMetrics(
     openExamsCount: openCount,
     scheduledExamsCount: scheduledCount,
     closedExamsCount: closedCount,
+    finishedExamsCount: finishedCount,
     totalAccessClicksToday,
     upcomingExams,
   };
