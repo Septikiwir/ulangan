@@ -54,7 +54,6 @@ interface CachedScheduleData {
     publicationStatus: string;
     accessMode: string;
     overrideExpiresAt: Date | null;
-    archivedAt: Date | null;
     subjectName: string;
     subjectCode: string;
     subjectIcon: string | null;
@@ -267,7 +266,6 @@ async function loadClassScheduleRaw(
       publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
-      archivedAt: exams.archivedAt,
       subjectName: subjects.name,
       subjectCode: subjects.code,
       subjectIcon: subjects.icon,
@@ -278,8 +276,7 @@ async function loadClassScheduleRaw(
     .where(
       and(
         eq(examClasses.classId, classId),
-        eq(exams.publicationStatus, "PUBLISHED"),
-        isNull(exams.archivedAt)
+        eq(exams.publicationStatus, "PUBLISHED")
       )
     );
 
@@ -400,7 +397,6 @@ export async function getPublicExamDetail(
       publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
-      archivedAt: exams.archivedAt,
       subjectName: subjects.name,
       subjectCode: subjects.code,
       subjectIcon: subjects.icon,
@@ -411,7 +407,7 @@ export async function getPublicExamDetail(
     .limit(1);
 
   const row = rows[0];
-  if (!row || row.publicationStatus === "DRAFT" || row.archivedAt !== null) {
+  if (!row || row.publicationStatus === "DRAFT") {
     return { exam: null, serverTime: nowUtc.toISOString() };
   }
 

@@ -1,15 +1,13 @@
-export type PublicationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export type PublicationStatus = "DRAFT" | "PUBLISHED";
 export type AccessMode = "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
 export type EffectiveExamStatus =
   | "DRAFT"
   | "SCHEDULED"
   | "OPEN"
-  | "CLOSED"
-  | "ARCHIVED";
+  | "CLOSED";
 
 export type AccessReasonCode =
   | "NOT_PUBLISHED"
-  | "ARCHIVED"
   | "FORCE_CLOSED"
   | "FORCE_OPEN"
   | "IN_SCHEDULE"
@@ -22,7 +20,6 @@ export interface EvaluableExam {
   publicationStatus: PublicationStatus | string;
   accessMode: AccessMode | string;
   overrideExpiresAt: Date | null;
-  archivedAt: Date | null;
 }
 
 export interface AccessEvaluation {
@@ -34,7 +31,7 @@ export interface AccessEvaluation {
 /**
  * Evaluates effective exam status and access authorization strictly from server UTC time.
  * Priority:
- *  1. DRAFT / ARCHIVED (or archivedAt set) -> never accessible
+ *  1. DRAFT -> never accessible
  *  2. FORCE_CLOSE -> closed
  *  3. FORCE_OPEN (while overrideExpiresAt is null or > now) -> open
  *  4. AUTO -> based on [startAt, endAt)
@@ -43,9 +40,6 @@ export function evaluateExamAccess(
   exam: EvaluableExam,
   nowUtc: Date = new Date()
 ): AccessEvaluation {
-  if (exam.archivedAt !== null || exam.publicationStatus === "ARCHIVED") {
-    return { effectiveStatus: "ARCHIVED", accessible: false, reasonCode: "ARCHIVED" };
-  }
   if (exam.publicationStatus !== "PUBLISHED") {
     return { effectiveStatus: "DRAFT", accessible: false, reasonCode: "NOT_PUBLISHED" };
   }
@@ -80,8 +74,7 @@ const STUDENT_STATUS_RANK: Record<EffectiveExamStatus, number> = {
   OPEN: 0,
   SCHEDULED: 1,
   CLOSED: 2,
-  ARCHIVED: 3,
-  DRAFT: 4,
+  DRAFT: 3,
 };
 
 export function sortExamsForStudent<

@@ -140,11 +140,6 @@ export function StatusBadge({
       style: "bg-[#FFEDD5] text-[#9A3412]",
       Icon: Flame,
     },
-    ARCHIVED: {
-      label: "Diarsipkan",
-      style: "bg-[#EAE6DD] text-[#5B524B]",
-      Icon: Archive,
-    },
     DRAFT: {
       label: "Draf",
       style: "bg-[#EAE6DD] text-[#5B524B]",
@@ -180,10 +175,6 @@ export function PublicationBadge({ status }: { status: string }) {
     DRAFT: {
       text: "Draf",
       cls: "bg-[#EAE6DD] text-[#5B524B]",
-    },
-    ARCHIVED: {
-      text: "Arsip",
-      cls: "bg-[#EAE6DD] text-[#7A7068]",
     },
   };
   const item = labels[status] ?? labels.DRAFT;

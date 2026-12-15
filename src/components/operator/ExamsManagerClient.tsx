@@ -8,7 +8,6 @@ import {
   Square,
   RotateCcw,
   Edit3,
-  Archive,
   ExternalLink,
   Link2,
   CheckCircle2,
@@ -52,7 +51,7 @@ interface ExamRow {
   startAt: string;
   endAt: string;
   timezone: string;
-  publicationStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  publicationStatus: "DRAFT" | "PUBLISHED";
   accessMode: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
   overrideExpiresAt: string | null;
   effectiveStatus: string;
@@ -79,7 +78,6 @@ export function ExamsManagerClient() {
   const [q, setQ] = useState("");
   const [pubFilter, setPubFilter] = useState("ALL");
   const [classFilter, setClassFilter] = useState("");
-  const [includeArchived, setIncludeArchived] = useState(false);
 
   const [refs, setRefs] = useState<RefData>({
     classes: [],
@@ -89,13 +87,6 @@ export function ExamsManagerClient() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-
-  const [bulkPending, setBulkPending] = useState<{
-    action: "FORCE_OPEN" | "FORCE_CLOSE" | "AUTO" | "PUBLISH" | "ARCHIVE";
-    label: string;
-  } | null>(null);
-  const [bulkLoading, setBulkLoading] = useState(false);
 
   const [manualPending, setManualPending] = useState<{
     exam: ExamRow;
@@ -152,7 +143,6 @@ export function ExamsManagerClient() {
       page: String(page),
       pageSize: String(pageSize),
       statusTag: pubFilter,
-      includeArchived: String(includeArchived),
     });
     if (q.trim()) params.set("q", q.trim());
     if (classFilter) params.set("classId", classFilter);
@@ -170,7 +160,7 @@ export function ExamsManagerClient() {
     } finally {
       setLoading(false);
     }
-  }, [page, pubFilter, q, classFilter, includeArchived]);
+  }, [page, pubFilter, q, classFilter]);
 
   useEffect(() => {
     loadRefs();
@@ -315,17 +305,17 @@ export function ExamsManagerClient() {
     }
   }
 
-  async function handleArchive(examId: number) {
+  async function handlePublish(examId: number) {
     const res = await fetch(`/api/operator/exams/${examId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ publicationStatus: "ARCHIVED" }),
+      body: JSON.stringify({ publicationStatus: "PUBLISHED" }),
     });
     if (!res.ok) {
-      showToast("Gagal mengarsipkan jadwal.", "error");
+      showToast("Gagal menerbitkan jadwal.", "error");
       return;
     }
-    showToast("Jadwal ujian diarsipkan.", "success");
+    showToast("Jadwal ujian diterbitkan.", "success");
     await loadExams();
   }
 
@@ -383,7 +373,6 @@ export function ExamsManagerClient() {
       }
       showToast("Jadwal ujian dihapus.", "success");
       setDeletePending(null);
-      setSelectedIds((prev) => prev.filter((id) => id !== deletePending.id));
       await loadExams();
     } catch {
       showToast("Terjadi gangguan koneksi saat menghapus jadwal.", "error");
@@ -392,47 +381,6 @@ export function ExamsManagerClient() {
     }
   }
 
-  async function executeBulk() {
-    if (!bulkPending || selectedIds.length === 0) return;
-    setBulkLoading(true);
-    try {
-      const res = await fetch("/api/operator/exams/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          examIds: selectedIds,
-          action: bulkPending.action,
-        }),
-      });
-      if (!res.ok) {
-        showToast("Gagal menjalankan aksi massal.", "error");
-        return;
-      }
-      showToast(
-        `${selectedIds.length} jadwal ujian diperbarui (${bulkPending.label}).`,
-        "success"
-      );
-      setSelectedIds([]);
-      setBulkPending(null);
-      await loadExams();
-    } finally {
-      setBulkLoading(false);
-    }
-  }
-
-  const toggleSelect = (id: number) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const toggleAllVisible = () => {
-    if (selectedIds.length === exams.length && exams.length > 0) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(exams.map((e) => e.id));
-    }
-  };
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -503,77 +451,8 @@ export function ExamsManagerClient() {
             </option>
           ))}
         </Select>
-        <label className="flex items-center gap-2 text-xs font-bold text-[#5B524B] sm:col-span-4 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(e) => setIncludeArchived(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#382429]"
-          />
-          Tampilkan jadwal yang sudah diarsipkan
-        </label>
       </div>
 
-      {/* Bulk Action Bar */}
-      {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-[#382429] px-5 py-3.5 text-[#FAF9F6]">
-          <p className="text-sm font-extrabold">
-            {selectedIds.length} jadwal terpilih
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="lime"
-              size="sm"
-              onClick={() =>
-                setBulkPending({ action: "FORCE_OPEN", label: "Buka Manual Massal" })
-              }
-            >
-              Buka Manual
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="danger"
-              onClick={() =>
-                setBulkPending({ action: "FORCE_CLOSE", label: "Tutup Manual Massal" })
-              }
-            >
-              Tutup Manual
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                setBulkPending({ action: "AUTO", label: "Kembalikan Otomatis" })
-              }
-            >
-              Mode Otomatis
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                setBulkPending({ action: "PUBLISH", label: "Publikasikan Massal" })
-              }
-            >
-              Publikasikan
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                setBulkPending({ action: "ARCHIVE", label: "Arsipkan Massal" })
-              }
-            >
-              Arsipkan
-            </Button>
-          </div>
-        </div>
-      )}
 
       {error && (
         <ErrorBanner title="Kesalahan" message={error} onRetry={loadExams} />
@@ -598,15 +477,6 @@ export function ExamsManagerClient() {
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-[#EFECE6] text-xs font-extrabold text-[#5B524B]">
                 <tr>
-                  <th className="p-3">
-                    <input
-                      type="checkbox"
-                      aria-label="Pilih semua ujian"
-                      checked={selectedIds.length === exams.length && exams.length > 0}
-                      onChange={toggleAllVisible}
-                      className="h-4 w-4 accent-[#382429]"
-                    />
-                  </th>
                   <th className="p-3">Nama Ujian</th>
                   <th className="p-3">Mapel</th>
                   <th className="p-3">Kelas</th>
@@ -620,15 +490,6 @@ export function ExamsManagerClient() {
               <tbody className="divide-y divide-[#EFECE6]">
                 {exams.map((ex) => (
                   <tr key={ex.id} className="hover:bg-[#EFECE6]/50">
-                    <td className="p-3 align-top">
-                      <input
-                        type="checkbox"
-                        aria-label={`Pilih ${ex.name}`}
-                        checked={selectedIds.includes(ex.id)}
-                        onChange={() => toggleSelect(ex.id)}
-                        className="mt-1 h-4 w-4 accent-[#382429]"
-                      />
-                    </td>
                     <td className="p-3 align-top">
                       <p className="font-extrabold text-[#24181C]">{ex.name}</p>
                       <p className="mt-0.5 text-xs text-[#5B524B]">
@@ -753,15 +614,14 @@ export function ExamsManagerClient() {
                         >
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
-                        {ex.publicationStatus !== "ARCHIVED" && (
+                        {ex.publicationStatus === "DRAFT" && (
                           <Button
                             type="button"
                             size="sm"
-                            variant="ghost"
-                            onClick={() => handleArchive(ex.id)}
-                            aria-label={`Arsipkan ${ex.name}`}
+                            variant="lime"
+                            onClick={() => handlePublish(ex.id)}
                           >
-                            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                            Publikasikan
                           </Button>
                         )}
                       </div>
@@ -781,13 +641,6 @@ export function ExamsManagerClient() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(ex.id)}
-                      onChange={() => toggleSelect(ex.id)}
-                      aria-label={`Pilih ${ex.name}`}
-                      className="mt-1 h-4 w-4 accent-[#382429]"
-                    />
                     <div>
                       <p className="text-xs font-bold text-[#5B524B]">
                         {ex.subjectName} • {ex.clickCount} klik
@@ -859,6 +712,16 @@ export function ExamsManagerClient() {
                       }
                     >
                       Jadwal Otomatis
+                    </Button>
+                  )}
+                  {ex.publicationStatus === "DRAFT" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="lime"
+                      onClick={() => handlePublish(ex.id)}
+                    >
+                      Publikasikan
                     </Button>
                   )}
                   <Button
@@ -1104,7 +967,7 @@ export function ExamsManagerClient() {
 
 
             <p className="sm:col-span-2 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
-              Status ujian diatur otomatis oleh sistem: ujian baru langsung terbit dan berjalan sesuai tanggal, jam buka, dan jam tutup (WIB) — Belum Mulai, Dibuka, lalu Selesai. Operator dapat membuka/menutup manual atau mengarsipkan kapan saja di halaman ini.
+              Status ujian diatur otomatis oleh sistem: ujian baru langsung terbit dan berjalan sesuai tanggal, jam buka, dan jam tutup (WIB) — Belum Mulai, Dibuka, lalu Selesai. Operator dapat membuka/menutup manual, reschedule, atau menghapus kapan saja di halaman ini.
             </p>
 
             <div className="sm:col-span-2">
@@ -1253,16 +1116,6 @@ export function ExamsManagerClient() {
         onCancel={() => setDeletePending(null)}
       />
 
-      <ConfirmDialog
-        open={Boolean(bulkPending)}
-        title="Konfirmasi Aksi Massal"
-        message={`Anda akan menjalankan "${bulkPending?.label}" pada ${selectedIds.length} jadwal ujian terpilih. Perubahan status akan langsung disiarkan ke perangkat siswa.`}
-        confirmLabel="Ya, Terapkan"
-        danger={bulkPending?.action === "FORCE_CLOSE" || bulkPending?.action === "ARCHIVE"}
-        loading={bulkLoading}
-        onConfirm={executeBulk}
-        onCancel={() => setBulkPending(null)}
-      />
     </div>
   );
 }

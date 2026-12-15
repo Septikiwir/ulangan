@@ -49,7 +49,7 @@ export async function createExamRecord(
     startAt: Date;
     endAt: Date;
     timezone?: string;
-    publicationStatus?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+    publicationStatus?: "DRAFT" | "PUBLISHED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
     classIds: number[];
@@ -144,7 +144,7 @@ export async function updateExamRecord(
     startAt?: Date;
     endAt?: Date;
     timezone?: string;
-    publicationStatus?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+    publicationStatus?: "DRAFT" | "PUBLISHED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
     classIds?: number[];
@@ -185,12 +185,7 @@ export async function updateExamRecord(
 
   const updated = await db.transaction(async (tx) => {
     const nextPub = input.publicationStatus ?? existing.publicationStatus;
-    const archivedAt =
-      nextPub === "ARCHIVED"
-        ? existing.archivedAt ?? new Date()
-        : input.publicationStatus
-          ? null
-          : existing.archivedAt;
+    const archivedAt = null;
 
     const [row] = await tx
       .update(exams)
@@ -382,99 +377,6 @@ export async function applyExamOverride(
   return updated;
 }
 
-export async function bulkUpdateExams(
-  db: AppDatabase,
-  operatorId: number,
-  opts: {
-    examIds: number[];
-    action: "FORCE_OPEN" | "FORCE_CLOSE" | "AUTO" | "PUBLISH" | "ARCHIVE";
-    reason?: string | null;
-    nowUtc?: Date;
-  }
-) {
-  const uniqueIds = [...new Set(opts.examIds)];
-  if (uniqueIds.length === 0) return { updatedCount: 0 };
-
-  const nowUtc = opts.nowUtc ?? new Date();
-  const defaultMins = await getDefaultOverrideExpiryMinutes(db);
-  const classLinks = await db
-    .select({ classId: examClasses.classId })
-    .from(examClasses)
-    .where(inArray(examClasses.examId, uniqueIds));
-
-  await db.transaction(async (tx) => {
-    if (opts.action === "FORCE_OPEN") {
-      await tx
-        .update(exams)
-        .set({
-          accessMode: "FORCE_OPEN",
-          overrideExpiresAt: new Date(nowUtc.getTime() + defaultMins * 60 * 1000),
-          overrideReason: opts.reason ?? null,
-          updatedBy: operatorId,
-          updatedAt: nowUtc,
-        })
-        .where(inArray(exams.id, uniqueIds));
-    } else if (opts.action === "FORCE_CLOSE") {
-      await tx
-        .update(exams)
-        .set({
-          accessMode: "FORCE_CLOSE",
-          overrideExpiresAt: null,
-          overrideReason: opts.reason ?? null,
-          updatedBy: operatorId,
-          updatedAt: nowUtc,
-        })
-        .where(inArray(exams.id, uniqueIds));
-    } else if (opts.action === "AUTO") {
-      await tx
-        .update(exams)
-        .set({
-          accessMode: "AUTO",
-          overrideExpiresAt: null,
-          overrideReason: null,
-          updatedBy: operatorId,
-          updatedAt: nowUtc,
-        })
-        .where(inArray(exams.id, uniqueIds));
-    } else if (opts.action === "PUBLISH") {
-      await tx
-        .update(exams)
-        .set({
-          publicationStatus: "PUBLISHED",
-          archivedAt: null,
-          updatedBy: operatorId,
-          updatedAt: nowUtc,
-        })
-        .where(inArray(exams.id, uniqueIds));
-    } else if (opts.action === "ARCHIVE") {
-      await tx
-        .update(exams)
-        .set({
-          publicationStatus: "ARCHIVED",
-          archivedAt: nowUtc,
-          updatedBy: operatorId,
-          updatedAt: nowUtc,
-        })
-        .where(inArray(exams.id, uniqueIds));
-    }
-
-    await writeAuditLog(tx, {
-      userId: operatorId,
-      action: `EXAM_BULK_${opts.action}`,
-      entityType: "exam",
-      entityId: uniqueIds.join(","),
-      newValue: { examIds: uniqueIds, action: opts.action },
-      reason: opts.reason ?? null,
-    });
-  });
-
-  broadcastPortalEvent({
-    type: "exam_updated",
-    classIds: [...new Set(classLinks.map((c) => c.classId))],
-  });
-
-  return { updatedCount: uniqueIds.length };
-}
 
 export async function listOperatorExams(
   db: AppDatabase,
@@ -486,7 +388,6 @@ export async function listOperatorExams(
     statusTag?: string;
     classId?: number;
     subjectId?: number;
-    includeArchived?: boolean;
     nowUtc?: Date;
   } = {}
 ) {
@@ -495,9 +396,6 @@ export async function listOperatorExams(
   const pageSize = Math.min(50, Math.max(1, opts.pageSize ?? 15));
 
   const conditions = [];
-  if (!opts.includeArchived && opts.publicationStatus !== "ARCHIVED") {
-    conditions.push(isNull(exams.archivedAt));
-  }
   if (opts.publicationStatus && opts.publicationStatus !== "ALL") {
     conditions.push(eq(exams.publicationStatus, opts.publicationStatus));
   }
@@ -634,7 +532,6 @@ export async function listOperatorExams(
       accessible: evalRes.accessible,
       classes: classesByExam.get(exam.id) ?? [],
       clickCount: clicksByExam.get(exam.id) ?? 0,
-      archivedAt: exam.archivedAt?.toISOString() ?? null,
     };
   });
 
@@ -668,9 +565,7 @@ export async function deleteClassGuarded(
     .innerJoin(exams, eq(examClasses.examId, exams.id))
     .where(eq(examClasses.classId, classId));
 
-  const hasActiveExam = linkedExams.some(
-    (e) => e.archivedAt === null && e.publicationStatus !== "ARCHIVED"
-  );
+  const hasActiveExam = linkedExams.length > 0;
   if (hasActiveExam) {
     return {
       ok: false,
@@ -862,7 +757,7 @@ export async function getOperatorDashboardMetrics(
     .from(subjects)
     .where(eq(subjects.isActive, true));
 
-  const allNonArchivedExams = await db
+  const allExams = await db
     .select({
       id: exams.id,
       publicId: exams.publicId,
@@ -873,12 +768,10 @@ export async function getOperatorDashboardMetrics(
       publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
-      archivedAt: exams.archivedAt,
       subjectName: subjects.name,
     })
     .from(exams)
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
-    .where(isNull(exams.archivedAt))
     .orderBy(asc(exams.startAt));
 
   const todayKey = getJakartaDateKey(nowUtc);
@@ -899,7 +792,7 @@ export async function getOperatorDashboardMetrics(
     classes: Array<{ id: number; name: string }>;
   }> = [];
 
-  for (const exam of allNonArchivedExams) {
+  for (const exam of allExams) {
     const evalRes = evaluateExamAccess(exam, nowUtc);
     const startKey = getJakartaDateKey(exam.startAt, exam.timezone || "Asia/Jakarta");
     if (startKey === todayKey) {
@@ -972,7 +865,7 @@ export async function getOperatorDashboardMetrics(
     serverTime: nowUtc.toISOString(),
     totalActiveClasses,
     totalActiveSubjects,
-    totalExamSchedules: allNonArchivedExams.length,
+    totalExamSchedules: allExams.length,
     examsTodayCount: todayCount,
     openExamsCount: openCount,
     scheduledExamsCount: scheduledCount,

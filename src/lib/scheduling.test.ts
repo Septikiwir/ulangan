@@ -17,7 +17,6 @@ function makeExam(overrides: Partial<EvaluableExam> = {}): EvaluableExam {
     publicationStatus: "PUBLISHED",
     accessMode: "AUTO",
     overrideExpiresAt: null,
-    archivedAt: null,
     ...overrides,
   };
 }
@@ -36,20 +35,6 @@ describe("evaluateExamAccess (server-authoritative priority rules)", () => {
   });
 
 
-  it("denies ARCHIVED exam (via publicationStatus or archivedAt) even inside window", () => {
-    const byStatus = evaluateExamAccess(
-      makeExam({ publicationStatus: "ARCHIVED" }),
-      new Date("2026-12-09T02:00:00.000Z")
-    );
-    const byTimestamp = evaluateExamAccess(
-      makeExam({ archivedAt: new Date("2026-12-09T01:30:00.000Z") }),
-      new Date("2026-12-09T02:00:00.000Z")
-    );
-    expect(byStatus.accessible).toBe(false);
-    expect(byStatus.effectiveStatus).toBe("ARCHIVED");
-    expect(byTimestamp.accessible).toBe(false);
-    expect(byTimestamp.effectiveStatus).toBe("ARCHIVED");
-  });
 
   it("denies access under FORCE_CLOSE even while inside active schedule window", () => {
     const res = evaluateExamAccess(
