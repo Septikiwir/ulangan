@@ -14,7 +14,6 @@ function makeExam(overrides: Partial<EvaluableExam> = {}): EvaluableExam {
   return {
     startAt: new Date("2026-12-09T01:00:00.000Z"), // 08:00 WIB
     endAt: new Date("2026-12-09T03:00:00.000Z"), // 10:00 WIB
-    publicationStatus: "PUBLISHED",
     accessMode: "AUTO",
     overrideExpiresAt: null,
     ...overrides,

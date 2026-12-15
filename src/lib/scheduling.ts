@@ -1,4 +1,3 @@
-export type PublicationStatus = "PUBLISHED";
 export type AccessMode = "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
 export type EffectiveExamStatus =
   | "SCHEDULED"
@@ -15,7 +14,6 @@ export type AccessReasonCode =
 export interface EvaluableExam {
   startAt: Date;
   endAt: Date;
-  publicationStatus: PublicationStatus | string;
   accessMode: AccessMode | string;
   overrideExpiresAt: Date | null;
 }

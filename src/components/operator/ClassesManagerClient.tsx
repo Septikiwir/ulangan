@@ -20,7 +20,6 @@ interface ClassRow {
   name: string;
   gradeLevel: string;
   isActive: boolean;
-  archivedAt: string | null;
 }
 
 export function ClassesManagerClient() {

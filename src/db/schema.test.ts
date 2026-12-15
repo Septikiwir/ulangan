@@ -9,7 +9,6 @@ import {
   subjects,
   exams,
   examClasses,
-  allowedDomains,
 } from "./schema";
 import { eq } from "drizzle-orm";
 
@@ -112,8 +111,8 @@ describe("PostgreSQL schema, constraints, and transactions", () => {
 
   it("rolls back entire transaction when an inner insert fails", async () => {
     await db
-      .insert(allowedDomains)
-      .values({ domain: "docs.google.com", label: "Google Forms" });
+      .insert(subjects)
+      .values({ code: "MTK", name: "Matematika", isActive: true });
 
     await expect(
       db.transaction(async (tx) => {
@@ -123,10 +122,10 @@ describe("PostgreSQL schema, constraints, and transactions", () => {
           fullName: "Operator Satu",
           passwordHash: "hash",
         });
-        // Duplicate domain triggers unique violation -> must roll back op1 too
+        // Duplicate subject code triggers unique violation -> must roll back op1 too
         await tx
-          .insert(allowedDomains)
-          .values({ domain: "docs.google.com", label: "Duplicate" });
+          .insert(subjects)
+          .values({ code: "MTK", name: "Matematika Duplikat", isActive: true });
       })
     ).rejects.toThrow();
 

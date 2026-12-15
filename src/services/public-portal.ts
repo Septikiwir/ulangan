@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import {
   academicYears,
@@ -50,7 +50,6 @@ interface CachedScheduleData {
       startAt: Date;
     endAt: Date;
     timezone: string;
-    publicationStatus: string;
     accessMode: string;
     overrideExpiresAt: Date | null;
     subjectName: string;
@@ -181,7 +180,7 @@ async function loadBootstrapFromDb(db: AppDatabase, nowUtc: Date) {
       gradeLevel: classes.gradeLevel,
     })
     .from(classes)
-    .where(and(eq(classes.isActive, true), isNull(classes.archivedAt)))
+    .where(eq(classes.isActive, true))
     .orderBy(asc(classes.gradeLevel), asc(classes.name));
 
   classRows.sort((a, b) => {
@@ -236,13 +235,7 @@ async function loadClassScheduleRaw(
       gradeLevel: classes.gradeLevel,
     })
     .from(classes)
-    .where(
-      and(
-        eq(classes.id, classId),
-        eq(classes.isActive, true),
-        isNull(classes.archivedAt)
-      )
-    )
+    .where(and(eq(classes.id, classId), eq(classes.isActive, true)))
     .limit(1);
 
   if (!classRow) {
@@ -259,7 +252,6 @@ async function loadClassScheduleRaw(
       startAt: exams.startAt,
       endAt: exams.endAt,
       timezone: exams.timezone,
-      publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
       subjectName: subjects.name,
@@ -389,7 +381,6 @@ export async function getPublicExamDetail(
       startAt: exams.startAt,
       endAt: exams.endAt,
       timezone: exams.timezone,
-      publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
       subjectName: subjects.name,

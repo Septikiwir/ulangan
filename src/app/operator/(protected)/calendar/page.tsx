@@ -50,7 +50,6 @@ export default async function OperatorCalendarPage() {
     effectiveStatus: ex.effectiveStatus,
     reasonCode: ex.reasonCode,
     accessMode: ex.accessMode,
-    publicationStatus: ex.publicationStatus,
     description: ex.description,
     targetUrl: ex.targetUrl,
     classes: ex.classes,
