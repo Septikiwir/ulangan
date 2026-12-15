@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Upload, Archive, Trash2, Edit3 } from "lucide-react";
+import { Plus, Upload, Trash2, Edit3 } from "lucide-react";
 import {
   Button,
   ConfirmDialog,
   EmptyState,
   Input,
   Modal,
-  Select,
   SkeletonList,
 } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -112,18 +111,6 @@ export function ClassesManagerClient() {
     }
   }
 
-  async function toggleArchive(row: ClassRow) {
-    const res = await fetch(`/api/operator/classes/${row.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ archive: !row.archivedAt }),
-    });
-    if (res.ok) {
-      showToast(row.archivedAt ? "Kelas dipulihkan." : "Kelas diarsipkan.", "success");
-      await loadData();
-    }
-  }
-
   async function handleDeleteConfirmed() {
     if (!deleteTarget) return;
     const res = await fetch(`/api/operator/classes/${deleteTarget.id}`, {
@@ -210,7 +197,6 @@ export function ClassesManagerClient() {
               <tr>
                 <th className="p-3">Nama Kelas</th>
                 <th className="p-3">Tingkatan</th>
-                <th className="p-3">Tahun Ajaran</th>
                 <th className="p-3">Status</th>
                 <th className="p-3">Aksi</th>
               </tr>
@@ -220,13 +206,8 @@ export function ClassesManagerClient() {
                 <tr key={r.id}>
                   <td className="p-3 font-extrabold text-[#24181C]">{r.name}</td>
                   <td className="p-3 font-semibold">{r.gradeLevel}</td>
-                  <td className="p-3 text-xs text-[#5B524B]">{r.academicYearName}</td>
                   <td className="p-3">
-                    {r.archivedAt ? (
-                      <span className="rounded-full bg-[#EAE6DD] px-2.5 py-0.5 text-xs font-bold text-[#5B524B]">
-                        Diarsipkan
-                      </span>
-                    ) : r.isActive ? (
+                    {r.isActive ? (
                       <span className="rounded-full bg-[#E7F4BA] px-2.5 py-0.5 text-xs font-bold text-[#1E4343]">
                         Aktif
                       </span>
@@ -246,15 +227,6 @@ export function ClassesManagerClient() {
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => toggleArchive(r)}
-                      >
-                        <Archive className="h-3.5 w-3.5" />
-                        {r.archivedAt ? "Pulihkan" : "Arsipkan"}
                       </Button>
                       <Button
                         type="button"
@@ -305,24 +277,6 @@ export function ClassesManagerClient() {
               placeholder="Contoh: VII, VIII, IX, X, XI, XII"
             />
           </div>
-          {!editing && years.length > 0 && (
-            <div>
-              <label htmlFor="cls-year" className="mb-1 block text-xs font-bold">
-                Tahun Ajaran
-              </label>
-              <Select
-                id="cls-year"
-                value={yearId}
-                onChange={(e) => setYearId(Number(e.target.value))}
-              >
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.name} {y.isActive ? "(Aktif)" : ""}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
           <label className="flex items-center gap-2 text-xs font-bold">
             <input
               type="checkbox"
