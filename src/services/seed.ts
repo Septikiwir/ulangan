@@ -162,8 +162,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
     const min = 60 * 1000;
     const hr = 60 * min;
 
-    // publicationStatus diisi eksplisit selama kolom lama belum di-drop
-    // (default DB masih "DRAFT"); hapus bersama migrasi pembersihan.
     const examSeeds = [
       {
         publicId: "mtk-vii-" + crypto.randomBytes(4).toString("hex"),
@@ -173,7 +171,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://docs.google.com/forms/d/e/synthetic-mtk-vii/viewform",
         startAt: new Date(now - 30 * min),
         endAt: new Date(now + 90 * min),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("VII A"), byClass("VII B"), byClass("VII C")],
       },
@@ -185,7 +182,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://forms.office.com/r/synthetic-bin-vii",
         startAt: new Date(now + 2 * hr),
         endAt: new Date(now + 4 * hr),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("VII A"), byClass("VII B"), byClass("VII C")],
       },
@@ -197,7 +193,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://quizizz.com/join?gc=synthetic-ppkn",
         startAt: new Date(now - 4 * hr),
         endAt: new Date(now - 2 * hr),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("VII A"), byClass("VII B")],
       },
@@ -209,7 +204,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://docs.google.com/forms/d/e/synthetic-mtk-8a/viewform",
         startAt: new Date(now - 20 * min),
         endAt: new Date(now + 100 * min),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("VIII A")],
       },
@@ -221,7 +215,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://docs.google.com/forms/d/e/synthetic-mtk-8bc/viewform",
         startAt: new Date(now - 20 * min),
         endAt: new Date(now + 100 * min),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("VIII B"), byClass("VIII C")],
       },
@@ -233,7 +226,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://forms.gle/synthetic-ipa-tomorrow",
         startAt: new Date(now + 24 * hr),
         endAt: new Date(now + 26 * hr),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("VII A"), byClass("VIII A"), byClass("IX A")],
       },
@@ -245,7 +237,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://docs.google.com/forms/d/e/synthetic-big-ix/viewform",
         startAt: new Date(now - 20 * min),
         endAt: new Date(now + 100 * min),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("IX A"), byClass("IX B"), byClass("IX C")],
       },
@@ -257,7 +248,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
         targetUrl: "https://forms.gle/synthetic-big-ix-besok",
         startAt: new Date(now + 28 * hr),
         endAt: new Date(now + 30 * hr),
-        publicationStatus: "PUBLISHED",
         accessMode: "AUTO",
         classIds: [byClass("IX A"), byClass("IX B"), byClass("IX C")],
       },
