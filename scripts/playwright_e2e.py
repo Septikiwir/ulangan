@@ -278,10 +278,10 @@ def main():
         op_page.on("pageerror", lambda err: page_errors.append(str(err)))
 
         op_page.goto(f"{BASE_URL}/operator/login", wait_until="networkidle")
-        op_page.fill("#identifier", "operator")
+        op_page.fill("#identifier", "pijah@smp4.mhs")
         op_page.fill(
             "#password",
-            os.environ.get("SEED_ADMIN_PASSWORD", "SMP4mhs"),
+            os.environ["SEED_ADMIN_PASSWORD"],
         )
         op_page.click("button[type='submit']")
         op_page.wait_for_url("**/operator/dashboard")

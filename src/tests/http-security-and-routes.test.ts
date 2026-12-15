@@ -23,6 +23,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
   let class7aId: number;
 
   beforeEach(async () => {
+    process.env.SEED_ADMIN_PASSWORD = "TestOperator#2026";
     db = await createTestDb();
     await ensureSeedData(db);
     const [op] = await db.select().from(users).limit(1);
@@ -59,7 +60,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
       },
       body: JSON.stringify({
         identifier: "pijah@smp4.mhs",
-        password: process.env.SEED_ADMIN_PASSWORD || "SMP4mhs",
+        password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
       }),
     });
     const loginRes = await handleOperatorLogin(loginReq, db);
@@ -110,7 +111,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
       },
       body: JSON.stringify({
         identifier: "pijah@smp4.mhs",
-        password: process.env.SEED_ADMIN_PASSWORD || "SMP4mhs",
+        password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
       }),
     });
     const blocked = await handleOperatorLogin(sixthReq, db);
@@ -166,7 +167,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
         },
         body: JSON.stringify({
           identifier: "pijah@smp4.mhs",
-          password: process.env.SEED_ADMIN_PASSWORD || "SMP4mhs",
+          password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
         }),
       }),
       db
@@ -210,7 +211,7 @@ describe("HTTP Route Handlers & Security Enforcement", () => {
         },
         body: JSON.stringify({
           identifier: "pijah@smp4.mhs",
-          password: process.env.SEED_ADMIN_PASSWORD || "SMP4mhs",
+          password: process.env.SEED_ADMIN_PASSWORD || "TestOperator#2026",
         }),
       }),
       db
