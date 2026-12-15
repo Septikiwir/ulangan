@@ -10,6 +10,7 @@ import {
   Edit3,
   ExternalLink,
   CalendarClock,
+  CalendarDays,
   Trash2,
 } from "lucide-react";
 import {
@@ -57,6 +58,27 @@ interface ExamRow {
   clickCount: number;
 }
 
+type DateFilter = "ALL" | "TODAY" | "TOMORROW" | "THIS_WEEK" | "PAST" | "DATE";
+
+const DATE_FILTER_PILLS: Array<{ value: DateFilter; label: string }> = [
+  { value: "ALL", label: "Semua" },
+  { value: "TODAY", label: "Hari Ini" },
+  { value: "TOMORROW", label: "Besok" },
+  { value: "THIS_WEEK", label: "Minggu Ini" },
+  { value: "PAST", label: "Sudah Lewat" },
+];
+
+function formatSelectedDateLabel(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return "Pilih Tanggal";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(Date.UTC(y, m - 1, d, 5)));
+}
+
 interface RefData {
   classes: Array<{ id: number; name: string; gradeLevel: string; isActive: boolean }>;
   subjects: Array<{ id: number; name: string; code: string; isActive: boolean }>;
@@ -75,6 +97,9 @@ export function ExamsManagerClient() {
   const [debouncedQ, setDebouncedQ] = useState("");
   const [pubFilter, setPubFilter] = useState("ALL");
   const [classFilter, setClassFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState<DateFilter>("ALL");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const [refs, setRefs] = useState<RefData>({
     classes: [],
@@ -147,6 +172,8 @@ export function ExamsManagerClient() {
     });
     if (debouncedQ.trim()) params.set("q", debouncedQ.trim());
     if (classFilter) params.set("classId", classFilter);
+    if (dateFilter !== "ALL") params.set("dateFilter", dateFilter);
+    if (dateFilter === "DATE" && selectedDate) params.set("date", selectedDate);
 
     try {
       const res = await fetch(`/api/operator/exams?${params.toString()}`, {
@@ -161,7 +188,7 @@ export function ExamsManagerClient() {
     } finally {
       setLoading(false);
     }
-  }, [page, pubFilter, debouncedQ, classFilter]);
+  }, [page, pubFilter, debouncedQ, classFilter, dateFilter, selectedDate]);
 
   useEffect(() => {
     loadRefs();
@@ -394,7 +421,93 @@ export function ExamsManagerClient() {
 
       {/* Filters & Search */}
       <div className="grid gap-3 rounded-[24px] bg-[#FAF9F6] p-4 sm:grid-cols-4">
-        <div className="relative sm:col-span-2">
+        {/* Pill filter tanggal. DOM pertama agar satu baris penuh di desktop;
+            di mobile urutan visual: pencarian, pill, dropdown (order-1/2/3). */}
+        <div className="order-2 sm:order-none sm:col-span-4">
+          <div
+            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="group"
+            aria-label="Filter tanggal ujian"
+          >
+            {DATE_FILTER_PILLS.map((pill) => {
+              const active = dateFilter === pill.value;
+              return (
+                <button
+                  key={pill.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setPage(1);
+                    setDateFilter(pill.value);
+                    setDatePickerOpen(false);
+                  }}
+                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-extrabold transition ${
+                    active
+                      ? "bg-[#C2E14A] border border-[#C2E14A] hover:bg-[#B4D43A] text-[#24181C] shadow-sm"
+                      : "bg-white text-[#5B524B] ring-1 ring-[#E3DED4] hover:bg-[#EFECE6]"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={dateFilter === "DATE"}
+              aria-expanded={datePickerOpen}
+              onClick={() => setDatePickerOpen((open) => !open)}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-extrabold transition ${
+                dateFilter === "DATE"
+                  ? "bg-[#C2E14A] border border-[#C2E14A] hover:bg-[#B4D43A] text-[#24181C] shadow-sm"
+                  : "bg-white text-[#5B524B] ring-1 ring-[#E3DED4] hover:bg-[#EFECE6]"
+              }`}
+            >
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              {dateFilter === "DATE" && selectedDate
+                ? formatSelectedDateLabel(selectedDate)
+                : "Pilih Tanggal"}
+            </button>
+          </div>
+          {datePickerOpen && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-[#EFECE6] p-3">
+              <label
+                htmlFor="exam-date-filter-input"
+                className="text-sm font-extrabold text-[#24181C]"
+              >
+                Tanggal ujian (WIB)
+              </label>
+              <Input
+                id="exam-date-filter-input"
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSelectedDate(value);
+                  if (value) {
+                    setPage(1);
+                    setDateFilter("DATE");
+                  }
+                }}
+                className="w-auto bg-white"
+              />
+              {dateFilter === "DATE" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setDateFilter("ALL");
+                    setSelectedDate("");
+                    setDatePickerOpen(false);
+                  }}
+                  className="rounded-full bg-white px-3 py-1.5 text-sm font-extrabold text-[#5B524B] ring-1 ring-[#E3DED4] hover:bg-[#FAF9F6]"
+                >
+                  Kembali ke Semua
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="relative order-1 sm:order-none sm:col-span-2">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A7068]"
             aria-hidden="true"
@@ -418,7 +531,7 @@ export function ExamsManagerClient() {
             setPage(1);
             setPubFilter(e.target.value);
           }}
-          className="bg-[#EFECE6]"
+          className="order-3 bg-[#EFECE6] sm:order-none"
         >
           <option value="ALL">Semua Status</option>
           <option value="SELESAI">Selesai</option>
@@ -433,7 +546,7 @@ export function ExamsManagerClient() {
             setPage(1);
             setClassFilter(e.target.value);
           }}
-          className="bg-[#EFECE6]"
+          className="order-3 bg-[#EFECE6] sm:order-none"
         >
           <option value="">Semua Kelas</option>
           {activeClasses.map((c) => (

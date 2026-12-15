@@ -13,6 +13,7 @@ import {
   deleteClassGuarded,
   importClassesFromCsvText,
   getOperatorDashboardMetrics,
+  listOperatorExams,
 } from "./operator";
 import {
   users,
@@ -244,6 +245,59 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     expect(closedItem.effectiveStatus).toBe("CLOSED");
     expect(closedItem.reasonCode).toBe("FORCE_CLOSED");
     expect(closedItem.accessMode).toBe("FORCE_CLOSE");
+  });
+
+  it("filters operator exams by WIB date pills", async () => {
+    await db.delete(exams);
+    // Rabu 2026-12-09 09:00 WIB.
+    const now = new Date("2026-12-09T02:00:00Z");
+    const base = {
+      subjectId,
+      semesterId,
+      classIds: [class7aId],
+      targetUrl: "https://forms.gle/date-filter",
+      accessMode: "AUTO" as const,
+    };
+    const mk = (name: string, startAt: string, endAt: string) =>
+      createExamRecord(db, operatorId, {
+        ...base,
+        name,
+        startAt: new Date(startAt),
+        endAt: new Date(endAt),
+      });
+    await mk("Hari Ini", "2026-12-09T01:00:00Z", "2026-12-09T03:00:00Z");
+    // Multi-hari: mulai kemarin, berakhir besok -> irisan hari ini & besok.
+    await mk("Multi Hari", "2026-12-08T10:00:00Z", "2026-12-10T10:00:00Z");
+    await mk("Besok", "2026-12-10T01:00:00Z", "2026-12-10T03:00:00Z");
+    // Minggu yang sama (Senin 7 - Minggu 13 Des), bukan hari ini/besok.
+    await mk("Minggu Ini Saja", "2026-12-12T01:00:00Z", "2026-12-12T03:00:00Z");
+    await mk("Minggu Depan", "2026-12-15T01:00:00Z", "2026-12-15T03:00:00Z");
+    await mk("Sudah Lewat", "2026-12-08T01:00:00Z", "2026-12-08T03:00:00Z");
+
+    const names = async (dateFilter: string, date?: string) => {
+      const res = await listOperatorExams(db, {
+        dateFilter,
+        date,
+        nowUtc: now,
+        pageSize: 50,
+      });
+      return res.items.map((i) => i.name).sort();
+    };
+
+    expect(await names("ALL")).toHaveLength(6);
+    expect(await names("TODAY")).toEqual(["Hari Ini", "Multi Hari"]);
+    expect(await names("TOMORROW")).toEqual(["Besok", "Multi Hari"]);
+    expect(await names("THIS_WEEK")).toEqual([
+      "Besok",
+      "Hari Ini",
+      "Minggu Ini Saja",
+      "Multi Hari",
+      "Sudah Lewat",
+    ]);
+    expect(await names("PAST")).toEqual(["Sudah Lewat"]);
+    expect(await names("DATE", "2026-12-12")).toEqual(["Minggu Ini Saja"]);
+    expect(await names("DATE", "2026-12-10")).toEqual(["Besok", "Multi Hari"]);
+    expect(await names("DATE", "bukan-tanggal")).toEqual([]);
   });
 
   it("imports classes from CSV text", async () => {
