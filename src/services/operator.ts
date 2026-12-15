@@ -91,7 +91,7 @@ export async function createExamRecord(
         targetUrl: urlCheck.normalizedUrl,
         startAt: input.startAt,
         endAt: input.endAt,
-        timezone: input.timezone || "Asia/Jakarta",
+        timezone: "Asia/Jakarta",
         publicationStatus: input.publicationStatus ?? "DRAFT",
         accessMode: input.accessMode ?? "AUTO",
         overrideExpiresAt,
@@ -208,7 +208,7 @@ export async function updateExamRecord(
         targetUrl: normalizedUrl,
         startAt: nextStart,
         endAt: nextEnd,
-        timezone: input.timezone ?? existing.timezone,
+        timezone: "Asia/Jakarta",
         publicationStatus: nextPub,
         accessMode: input.accessMode ?? existing.accessMode,
         overrideExpiresAt:
