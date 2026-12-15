@@ -15,7 +15,6 @@ import { broadcastPortalEvent, bumpPortalCacheEpoch } from "@/lib/events";
 import { compareGradeLevels } from "@/lib/scheduling";
 import { writeAuditLog } from "@/services/audit";
 import {
-  bulkUpdateExams,
   createExamRecord,
   deleteExamRecord,
   deleteClassGuarded,
@@ -373,7 +372,6 @@ export async function handleOperatorExamsList(
     url.searchParams.get("publicationStatus") || undefined;
   const classIdParam = url.searchParams.get("classId");
   const subjectIdParam = url.searchParams.get("subjectId");
-  const includeArchived = url.searchParams.get("includeArchived") === "true";
   const statusTag = url.searchParams.get("statusTag") || undefined;
 
   const res = await listOperatorExams(db, {
@@ -384,7 +382,6 @@ export async function handleOperatorExamsList(
     statusTag,
     classId: classIdParam ? Number(classIdParam) : undefined,
     subjectId: subjectIdParam ? Number(subjectIdParam) : undefined,
-    includeArchived,
   });
 
   return jsonNoStore(res, 200);
@@ -400,7 +397,7 @@ const examCreateSchema = z.object({
   endAt: z.string().datetime(),
   timezone: z.string().default("Asia/Jakarta"),
   publicationStatus: z
-    .enum(["DRAFT", "PUBLISHED", "ARCHIVED"])
+    .enum(["PUBLISHED"])
     .optional(),
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]).optional(),
   overrideExpiresAt: z.string().datetime().optional().nullable(),
@@ -496,29 +493,6 @@ export async function handleOperatorExamDelete(
     );
   }
 }
-
-export async function handleOperatorExamsBulk(
-  request: Request,
-  db: AppDatabase
-) {
-  const auth = await requireOperatorAuth(request, db);
-  if (!auth.ok) return auth.response;
-
-  const schema = z.object({
-    examIds: z.array(z.number().int().positive()).min(1),
-    action: z.enum(["FORCE_OPEN", "FORCE_CLOSE", "AUTO", "PUBLISH", "ARCHIVE"]),
-    reason: z.string().max(300).optional().nullable(),
-  });
-  const body = await request.json().catch(() => null);
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return jsonNoStore({ error: "Payload aksi massal tidak valid." }, 400);
-  }
-  const result = await bulkUpdateExams(db, auth.session.user.id, parsed.data);
-  return jsonNoStore(result, 200);
-}
-
-// ---------- Analytics ----------
 
 export async function handleOperatorAnalytics(
   request: Request,

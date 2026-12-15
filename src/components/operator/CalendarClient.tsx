@@ -67,12 +67,6 @@ function getStatusPillColors(status: string): {
         dot: "bg-[#F19B43]",
         label: "Terjadwal",
       };
-    case "DRAFT":
-      return {
-        chip: "bg-[#EAE6DD] text-[#5B524B]",
-        dot: "bg-[#8A8077]",
-        label: "Draf",
-      };
     case "CLOSED":
     default:
       return {
@@ -376,7 +370,6 @@ export function CalendarClient({
               <option value="OPEN">Dibuka</option>
               <option value="SCHEDULED">Terjadwal</option>
               <option value="CLOSED">Ditutup</option>
-              <option value="DRAFT">Draf</option>
             </Select>
           </div>
         </div>
@@ -391,7 +384,6 @@ export function CalendarClient({
             { label: "Dibuka", dot: "bg-[#65A30D]" },
             { label: "Terjadwal", dot: "bg-[#F19B43]" },
             { label: "Ditutup", dot: "bg-[#5B524B]" },
-            { label: "Draf", dot: "bg-[#A39B8F]" },
           ].map((item) => (
             <span key={item.label} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-full ${item.dot}`} />

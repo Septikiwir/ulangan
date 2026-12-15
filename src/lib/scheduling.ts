@@ -1,15 +1,11 @@
-export type PublicationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export type PublicationStatus = "PUBLISHED";
 export type AccessMode = "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
 export type EffectiveExamStatus =
-  | "DRAFT"
   | "SCHEDULED"
   | "OPEN"
-  | "CLOSED"
-  | "ARCHIVED";
+  | "CLOSED";
 
 export type AccessReasonCode =
-  | "NOT_PUBLISHED"
-  | "ARCHIVED"
   | "FORCE_CLOSED"
   | "FORCE_OPEN"
   | "IN_SCHEDULE"
@@ -22,7 +18,6 @@ export interface EvaluableExam {
   publicationStatus: PublicationStatus | string;
   accessMode: AccessMode | string;
   overrideExpiresAt: Date | null;
-  archivedAt: Date | null;
 }
 
 export interface AccessEvaluation {
@@ -34,22 +29,14 @@ export interface AccessEvaluation {
 /**
  * Evaluates effective exam status and access authorization strictly from server UTC time.
  * Priority:
- *  1. DRAFT / ARCHIVED (or archivedAt set) -> never accessible
- *  2. FORCE_CLOSE -> closed
- *  3. FORCE_OPEN (while overrideExpiresAt is null or > now) -> open
- *  4. AUTO -> based on [startAt, endAt)
+ *  1. FORCE_CLOSE -> closed
+ *  2. FORCE_OPEN (while overrideExpiresAt is null or > now) -> open
+ *  3. AUTO -> based on [startAt, endAt)
  */
 export function evaluateExamAccess(
   exam: EvaluableExam,
   nowUtc: Date = new Date()
 ): AccessEvaluation {
-  if (exam.archivedAt !== null || exam.publicationStatus === "ARCHIVED") {
-    return { effectiveStatus: "ARCHIVED", accessible: false, reasonCode: "ARCHIVED" };
-  }
-  if (exam.publicationStatus !== "PUBLISHED") {
-    return { effectiveStatus: "DRAFT", accessible: false, reasonCode: "NOT_PUBLISHED" };
-  }
-
   if (exam.accessMode === "FORCE_CLOSE") {
     return { effectiveStatus: "CLOSED", accessible: false, reasonCode: "FORCE_CLOSED" };
   }
@@ -80,8 +67,6 @@ const STUDENT_STATUS_RANK: Record<EffectiveExamStatus, number> = {
   OPEN: 0,
   SCHEDULED: 1,
   CLOSED: 2,
-  ARCHIVED: 3,
-  DRAFT: 4,
 };
 
 export function sortExamsForStudent<
@@ -189,11 +174,6 @@ export function describeAccessDenial(reasonCode: AccessReasonCode): {
   message: string;
 } {
   switch (reasonCode) {
-    case "NOT_PUBLISHED":
-      return {
-        title: "Ujian Belum Dipublikasikan",
-        message: "Jadwal ujian ini masih berupa draf dan belum tersedia untuk siswa.",
-      };
     case "FORCE_CLOSED":
       return {
         title: "Akses Ditutup Sementara",

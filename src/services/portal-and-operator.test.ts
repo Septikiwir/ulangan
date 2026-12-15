@@ -10,7 +10,6 @@ import {
 import {
   createExamRecord,
   applyExamOverride,
-  bulkUpdateExams,
   deleteClassGuarded,
   importClassesFromCsvText,
   getOperatorDashboardMetrics,
@@ -165,9 +164,9 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     expect(logs.map((l) => l.result)).toEqual(["DENIED", "GRANTED"]);
   });
 
-  it("supports bulk manual open/close and prevents deleting classes with active schedules", async () => {
+  it("supports manual open/close and prevents deleting classes with active schedules", async () => {
     const created = await createExamRecord(db, operatorId, {
-      name: "Ujian Bulk Test",
+      name: "Ujian Manual Test",
       subjectId,
       semesterId,
       classIds: [class7aId, class7bId],
@@ -178,9 +177,9 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
       accessMode: "AUTO",
     });
 
-    await bulkUpdateExams(db, operatorId, {
-      examIds: [created.id],
-      action: "FORCE_CLOSE",
+    await applyExamOverride(db, operatorId, {
+      examId: created.id,
+      accessMode: "FORCE_CLOSE",
       reason: "Gangguan jaringan",
     });
 
