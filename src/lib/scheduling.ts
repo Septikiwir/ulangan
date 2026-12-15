@@ -167,6 +167,75 @@ export function getJakartaDateKey(date: Date, _timeZone = "Asia/Jakarta"): strin
   return `${year}-${month}-${day}`;
 }
 
+export type ExamDateFilter =
+  | "ALL"
+  | "TODAY"
+  | "TOMORROW"
+  | "THIS_WEEK"
+  | "PAST"
+  | "DATE";
+
+const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** UTC instant of 00:00 WIB on a YYYY-MM-DD Jakarta date key. */
+export function jakartaDateKeyStartUtc(dateKey: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!m) return null;
+  const [, y, mo, d] = m;
+  const utcMs = Date.UTC(Number(y), Number(mo) - 1, Number(d));
+  // Tolak tanggal tidak valid yang digeser Date.UTC (mis. 2026-02-31).
+  const check = new Date(utcMs);
+  if (
+    check.getUTCFullYear() !== Number(y) ||
+    check.getUTCMonth() !== Number(mo) - 1 ||
+    check.getUTCDate() !== Number(d)
+  ) {
+    return null;
+  }
+  return new Date(utcMs - JAKARTA_OFFSET_MS);
+}
+
+/**
+ * Rentang [start, end) WIB untuk filter tanggal ujian operator.
+ * TODAY/TOMORROW/THIS_WEEK/DATE adalah irisan interval ujian dengan
+ * hari/minggu WIB tersebut (ujian multi-hari muncul di hari tengah).
+ * PAST dan ALL tidak punya rentang (null): PAST ditangani pemanggil
+ * sebagai endAt <= sekarang, ALL tanpa filter.
+ */
+export function getJakartaDateFilterRange(
+  filter: string | undefined,
+  nowUtc: Date,
+  dateKey?: string
+): { start: Date; end: Date } | null {
+  const todayKey = getJakartaDateKey(nowUtc);
+  const todayStart = jakartaDateKeyStartUtc(todayKey)!;
+  switch (filter?.toUpperCase()) {
+    case "TODAY":
+      return { start: todayStart, end: new Date(todayStart.getTime() + DAY_MS) };
+    case "TOMORROW": {
+      const start = new Date(todayStart.getTime() + DAY_MS);
+      return { start, end: new Date(start.getTime() + DAY_MS) };
+    }
+    case "THIS_WEEK": {
+      // Hari dalam minggu untuk tanggal Jakarta hari ini (Senin = awal).
+      const [y, mo, d] = todayKey.split("-").map(Number);
+      const weekday = new Date(Date.UTC(y, mo - 1, d)).getUTCDay(); // 0=Minggu
+      const daysSinceMonday = (weekday + 6) % 7;
+      const start = new Date(todayStart.getTime() - daysSinceMonday * DAY_MS);
+      return { start, end: new Date(start.getTime() + 7 * DAY_MS) };
+    }
+    case "DATE": {
+      if (!dateKey) return null;
+      const start = jakartaDateKeyStartUtc(dateKey);
+      if (!start) return null;
+      return { start, end: new Date(start.getTime() + DAY_MS) };
+    }
+    default:
+      return null;
+  }
+}
+
 export function describeAccessDenial(reasonCode: AccessReasonCode): {
   title: string;
   message: string;

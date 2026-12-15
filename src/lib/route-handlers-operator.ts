@@ -382,12 +382,16 @@ export async function handleOperatorExamsList(
   const classIdParam = url.searchParams.get("classId");
   const subjectIdParam = url.searchParams.get("subjectId");
   const statusTag = url.searchParams.get("statusTag") || undefined;
+  const dateFilter = url.searchParams.get("dateFilter") || undefined;
+  const date = url.searchParams.get("date") || undefined;
 
   const res = await listOperatorExams(db, {
     page: Number.isFinite(page) ? page : 1,
     pageSize: Number.isFinite(pageSize) ? pageSize : 15,
     q,
     statusTag,
+    dateFilter,
+    date,
     classId: classIdParam ? Number(classIdParam) : undefined,
     subjectId: subjectIdParam ? Number(subjectIdParam) : undefined,
   });

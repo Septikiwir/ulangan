@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import type { AppDatabase } from "@/db";
 import {
@@ -12,7 +12,11 @@ import {
   subjects,
   systemSettings,
 } from "@/db/schema";
-import { evaluateExamAccess, getJakartaDateKey } from "@/lib/scheduling";
+import {
+  evaluateExamAccess,
+  getJakartaDateFilterRange,
+  getJakartaDateKey,
+} from "@/lib/scheduling";
 import { validateTargetUrl } from "@/lib/link-security";
 import { broadcastPortalEvent } from "@/lib/events";
 import { writeAuditLog } from "./audit";
@@ -434,6 +438,8 @@ export async function listOperatorExams(
     pageSize?: number;
     q?: string;
     statusTag?: string;
+    dateFilter?: string;
+    date?: string;
     maxPageSize?: number;
     classId?: number;
     subjectId?: number;
@@ -469,6 +475,23 @@ export async function listOperatorExams(
       return { items: [], total: 0, page, pageSize, serverTime: nowUtc.toISOString() };
     }
     conditions.push(inArray(exams.id, ids));
+  }
+
+  // Filter tanggal (WIB): TODAY/TOMORROW/THIS_WEEK/DATE = irisan interval
+  // [startAt, endAt) dengan hari/minggu tersebut; PAST = endAt sudah lewat
+  // (termasuk ujian yang ditutup manual setelah jam tutupnya lewat).
+  const dateFilter = opts.dateFilter?.toUpperCase();
+  if (dateFilter === "PAST") {
+    conditions.push(lte(exams.endAt, nowUtc));
+  } else if (dateFilter && dateFilter !== "ALL") {
+    const range = getJakartaDateFilterRange(dateFilter, nowUtc, opts.date);
+    if (range) {
+      conditions.push(lt(exams.startAt, range.end));
+      conditions.push(gt(exams.endAt, range.start));
+    } else if (dateFilter === "DATE") {
+      // Tanggal tidak valid/kosong: tidak ada yang cocok.
+      conditions.push(sql`false`);
+    }
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
