@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,9 +10,17 @@ import {
   Clock,
   ExternalLink,
   Filter,
+  RefreshCw,
 } from "lucide-react";
 import { clsx } from "clsx";
-import { Button, Modal, Select, StatusBadge } from "@/components/ui/Primitives";
+import {
+  Button,
+  LoadingOverlay,
+  LoadingSpinner,
+  Modal,
+  Select,
+  StatusBadge,
+} from "@/components/ui/Primitives";
 import { formatWibDateShort, formatWibTimeWindow } from "@/lib/client-format";
 import { useAutoRefresh } from "./useAutoRefresh";
 
@@ -99,7 +107,7 @@ function getStatusPillColors(status: CalendarStatusKey): {
   }
 }
 
-function formatWibTimeCompact(startIso: string, endIso: string, tz: string): string {
+function formatWibTimeCompact(startIso: string, endIso: string): string {
   const fmt = (iso: string) => {
     const parts = new Intl.DateTimeFormat("en-GB", {
       hour: "2-digit",
@@ -143,6 +151,8 @@ export function CalendarClient({
   todayWibKey: string;
 }) {
   const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
+  // Auto-refresh berkala diam; tombol Muat Ulang menampilkan indikator.
   useAutoRefresh(() => router.refresh());
 
   const [todayYear, todayMonth] = useMemo(() => {
@@ -280,7 +290,8 @@ export function CalendarClient({
     : [];
 
   return (
-    <div className="space-y-5">
+    <div className="relative space-y-5" aria-busy={isRefreshing}>
+      {isRefreshing ? <LoadingOverlay label="Memuat kalender…" /> : null}
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -291,12 +302,29 @@ export function CalendarClient({
             Tampilan kalender bulanan jadwal ujian aktual (Zona WIB).
           </p>
         </div>
-        <Link
-          href="/operator/exams"
-          className="inline-flex min-h-[42px] items-center rounded-full bg-[#C2E14A] px-5 text-sm font-extrabold text-[#1F1618] hover:bg-[#B4D43A]"
-        >
-          Kelola Jadwal
-        </Link>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => startRefresh(() => router.refresh())}
+            disabled={isRefreshing}
+            aria-busy={isRefreshing}
+          >
+            {isRefreshing ? (
+              <LoadingSpinner className="h-4 w-4" />
+            ) : (
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            )}
+            {isRefreshing ? "Memuat…" : "Muat Ulang"}
+          </Button>
+          <Link
+            href="/operator/exams"
+            className="inline-flex min-h-[42px] items-center rounded-full bg-[#C2E14A] px-5 text-sm font-extrabold text-[#1F1618] hover:bg-[#B4D43A]"
+          >
+            Kelola Jadwal
+          </Link>
+        </div>
       </div>
 
       {/* Month Controls + Filters */}
@@ -526,7 +554,7 @@ export function CalendarClient({
                           <span className="truncate">{ex.subjectName}</span>
                         </div>
                         <p className="mt-0.5 truncate text-[10px] font-semibold opacity-90 tabular-nums">
-                          {formatWibTimeCompact(ex.startAt, ex.endAt, ex.timezone)}{" "}
+                          {formatWibTimeCompact(ex.startAt, ex.endAt)}{" "}
                           • {classSummary}
                         </p>
                       </button>

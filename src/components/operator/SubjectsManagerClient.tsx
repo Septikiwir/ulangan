@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Edit3, Trash2 } from "lucide-react";
 import {
   Button,
   ConfirmDialog,
   EmptyState,
   Input,
+  LoadingOverlay,
   Modal,
   Select,
   SkeletonList,
@@ -44,6 +45,8 @@ export function SubjectsManagerClient() {
   const { showToast } = useToast();
   const [rows, setRows] = useState<SubjectRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SubjectRow | null>(null);
@@ -56,12 +59,15 @@ export function SubjectsManagerClient() {
   const [deleteTarget, setDeleteTarget] = useState<SubjectRow | null>(null);
 
   const loadData = useCallback(async () => {
+    if (hasLoadedRef.current) setRefreshing(true);
     try {
       const res = await fetch("/api/operator/subjects", { cache: "no-store" });
       const json = await res.json();
       setRows(json.subjects ?? []);
+      hasLoadedRef.current = true;
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -155,6 +161,11 @@ export function SubjectsManagerClient() {
         </Button>
       </div>
 
+      <div className="relative" aria-busy={loading || refreshing}>
+        {refreshing && !loading ? (
+          <LoadingOverlay label="Memuat mata pelajaran…" />
+        ) : null}
+        <div className={refreshing ? "opacity-60 transition-opacity" : "transition-opacity"}>
       {loading ? (
         <SkeletonList rows={3} />
       ) : rows.length === 0 ? (
@@ -222,6 +233,8 @@ export function SubjectsManagerClient() {
           ))}
         </div>
       )}
+        </div>
+      </div>
 
       <Modal
         open={modalOpen}

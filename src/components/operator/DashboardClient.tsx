@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Play,
@@ -9,7 +9,6 @@ import {
   RefreshCw,
   ArrowRight,
   Users,
-  BookOpen,
   ClipboardList,
   MousePointerClick,
 } from "lucide-react";
@@ -18,6 +17,8 @@ import {
   ConfirmDialog,
   EmptyState,
   ErrorBanner,
+  LoadingOverlay,
+  LoadingSpinner,
   SkeletonList,
   StatusBadge,
 } from "@/components/ui/Primitives";
@@ -60,6 +61,8 @@ export function DashboardClient({
   const { showToast } = useToast();
   const [data, setData] = useState<DashboardMetrics | null>(initialData);
   const [loading, setLoading] = useState(!initialData);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(Boolean(initialData));
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmOverride, setConfirmOverride] = useState<{
@@ -67,22 +70,26 @@ export function DashboardClient({
     accessMode: "FORCE_OPEN" | "FORCE_CLOSE" | "AUTO";
   } | null>(null);
 
-  const loadMetrics = useCallback(async () => {
+  const loadMetrics = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent && hasLoadedRef.current) setRefreshing(true);
     setError(null);
     try {
       const res = await fetch("/api/operator/dashboard", { cache: "no-store" });
       if (!res.ok) throw new Error("Gagal memuat metrik dashboard");
       const json: DashboardMetrics = await res.json();
       setData(json);
+      hasLoadedRef.current = true;
     } catch {
       setError("Gagal memuat data ringkasan dashboard.");
     } finally {
       setLoading(false);
+      if (!options?.silent) setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    loadMetrics();
+    // Data awal dari server/skeleton sudah jadi indikator; muat ulang awal diam.
+    loadMetrics({ silent: true });
   }, [loadMetrics]);
 
   useAutoRefresh(loadMetrics);
@@ -132,14 +139,15 @@ export function DashboardClient({
         <ErrorBanner
           title="Gagal Memuat Dashboard"
           message={error || "Terjadi kesalahan."}
-          onRetry={loadMetrics}
+          onRetry={() => loadMetrics()}
         />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-6" aria-busy={refreshing}>
+      {refreshing ? <LoadingOverlay label="Memuat dashboard…" /> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#24181C]">
@@ -150,9 +158,20 @@ export function DashboardClient({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={loadMetrics}>
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Muat Ulang
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => loadMetrics()}
+            disabled={refreshing}
+            aria-busy={refreshing}
+          >
+            {refreshing ? (
+              <LoadingSpinner className="h-4 w-4" />
+            ) : (
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            )}
+            {refreshing ? "Memuat…" : "Muat Ulang"}
           </Button>
           <Link
             href="/operator/exams"

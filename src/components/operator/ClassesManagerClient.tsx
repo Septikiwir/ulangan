@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Upload, Trash2, Edit3 } from "lucide-react";
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   EmptyState,
   ErrorBanner,
   Input,
+  LoadingOverlay,
   Modal,
   SkeletonList,
 } from "@/components/ui/Primitives";
@@ -27,6 +28,8 @@ export function ClassesManagerClient() {
   const [rows, setRows] = useState<ClassRow[]>([]);
   const [years, setYears] = useState<Array<{ id: number; name: string; isActive: boolean }>>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -45,6 +48,7 @@ export function ClassesManagerClient() {
   const [deleteTarget, setDeleteTarget] = useState<ClassRow | null>(null);
 
   const loadData = useCallback(async () => {
+    if (hasLoadedRef.current) setRefreshing(true);
     try {
       const [clsRes, setRes] = await Promise.all([
         fetch("/api/operator/classes", { cache: "no-store" }),
@@ -54,6 +58,7 @@ export function ClassesManagerClient() {
       const clsJson = await clsRes.json();
       const setJson = await setRes.json();
       setRows(clsJson.classes ?? []);
+      hasLoadedRef.current = true;
       setYears(setJson.academicYears ?? []);
       setLoadError(null);
     } catch {
@@ -62,6 +67,7 @@ export function ClassesManagerClient() {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -193,6 +199,11 @@ export function ClassesManagerClient() {
         </div>
       </div>
 
+      <div className="relative" aria-busy={loading || refreshing}>
+        {refreshing && !loading ? (
+          <LoadingOverlay label="Memuat daftar kelas…" />
+        ) : null}
+        <div className={refreshing ? "opacity-60 transition-opacity" : "transition-opacity"}>
       {loading ? (
         <SkeletonList rows={3} />
       ) : rows.length === 0 ? (
@@ -255,6 +266,8 @@ export function ClassesManagerClient() {
           </table>
         </div>
       )}
+        </div>
+      </div>
 
       <Modal
         open={modalOpen}

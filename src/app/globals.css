@@ -201,3 +201,23 @@ h4,
     stroke-dashoffset: 0 !important;
   }
 }
+
+/* Indikator perpindahan halaman (NavigationProgress): bar atas yang tumbuh
+   perlahan selama navigasi klien belum selesai. Muncul dengan jeda di sisi
+   komponen agar navigasi instan tidak berkedip. */
+.nav-progress-bar {
+  transform-origin: left center;
+  animation: nav-progress-grow 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+@keyframes nav-progress-grow {
+  0% { transform: scaleX(0.04); }
+  35% { transform: scaleX(0.55); }
+  70% { transform: scaleX(0.78); }
+  100% { transform: scaleX(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress-bar {
+    animation: none !important;
+    transform: scaleX(0.6);
+  }
+}

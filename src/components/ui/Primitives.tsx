@@ -7,9 +7,9 @@ import {
   AlertTriangle,
   RefreshCw,
   X,
-  FileEdit,
   Snowflake,
   Flame,
+  Loader2,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -284,9 +284,74 @@ export function EmptyState({
   );
 }
 
+export function LoadingSpinner({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <Loader2
+      className={clsx("animate-spin text-[#1E4343]", className)}
+      aria-hidden="true"
+    />
+  );
+}
+
+/** Pill indikator loading yang jelas, diumumkan ke pembaca layar. */
+export function LoadingIndicator({
+  label = "Memuat data…",
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      className={clsx(
+        "inline-flex items-center gap-2 rounded-full bg-[#1E4343] px-3.5 py-1.5 text-xs font-extrabold text-[#FAF9F6] shadow-md",
+        className
+      )}
+    >
+      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2E14A]" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+/**
+ * Overlay loading di atas konten lama: konten tetap terlihat (diredupkan oleh
+ * pemanggil) sehingga layout tidak melompat, pill spinner melayang di atasnya.
+ * Letakkan di dalam container `relative`.
+ */
+export function LoadingOverlay({ label = "Memuat data…" }: { label?: string }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center pt-6">
+      <LoadingIndicator label={label} />
+    </div>
+  );
+}
+
+/** Skeleton halaman penuh untuk loading.tsx (perpindahan halaman). */
+export function PageLoading({
+  title = "Memuat halaman…",
+  rows = 3,
+}: {
+  title?: string;
+  rows?: number;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6" aria-busy="true">
+      <div className="flex items-center gap-3">
+        <h1 className="text-2xl font-extrabold text-[#24181C]">{title}</h1>
+        <LoadingIndicator label="Memuat…" />
+      </div>
+      <SkeletonList rows={rows} />
+    </div>
+  );
+}
+
 export function SkeletonList({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Memuat data">
+    <div className="space-y-3" role="status" aria-busy="true" aria-label="Memuat data">
+      <LoadingIndicator />
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}

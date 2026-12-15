@@ -25,6 +25,8 @@ import {
   Button,
   EmptyState,
   ErrorBanner,
+  LoadingOverlay,
+  LoadingSpinner,
   SkeletonList,
   StatusBadge,
 } from "@/components/ui/Primitives";
@@ -928,7 +930,7 @@ export function StudentPortalClient({
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => fetchClassSchedule(savedClassId, filter)}
+                onClick={() => { setLoadingExams(true); fetchClassSchedule(savedClassId, filter); }}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Coba Lagi
@@ -1154,12 +1156,20 @@ export function StudentPortalClient({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => fetchClassSchedule(savedClass.id, filter)}
+                      onClick={() => { setLoadingExams(true); fetchClassSchedule(savedClass.id, filter); }}
                       aria-label="Perbarui jadwal ujian"
+                      aria-busy={loadingExams}
+                      disabled={loadingExams}
                       className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#FAF9F6] px-3.5 text-xs font-extrabold text-[#24181C] hover:bg-[#EAE6DD] cursor-pointer"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="hidden sm:inline">Perbarui</span>
+                      {loadingExams ? (
+                        <LoadingSpinner className="h-3.5 w-3.5" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span className="hidden sm:inline">
+                        {loadingExams ? "Memuat…" : "Perbarui"}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1274,13 +1284,13 @@ export function StudentPortalClient({
                     <ErrorBanner
                       title="Gagal Memuat Jadwal"
                       message={fetchError}
-                      onRetry={() => fetchClassSchedule(savedClass.id, filter)}
+                      onRetry={() => { setLoadingExams(true); fetchClassSchedule(savedClass.id, filter); }}
                     />
                   )}
 
-                  {loadingExams ? (
+                  {loadingExams && exams.length === 0 ? (
                     <SkeletonList rows={3} />
-                  ) : exams.length === 0 ? (
+                  ) : exams.length === 0 && !loadingExams ? (
                     <EmptyState
                       title={
                         filter === "today"
@@ -1304,7 +1314,17 @@ export function StudentPortalClient({
                       }
                     />
                   ) : (
-                    <div className="space-y-3">
+                    <div className="relative" aria-busy={loadingExams}>
+                      {loadingExams ? (
+                        <LoadingOverlay label="Memuat jadwal ujian…" />
+                      ) : null}
+                      <div
+                        className={
+                          loadingExams
+                            ? "space-y-3 opacity-60 transition-opacity"
+                            : "space-y-3 transition-opacity"
+                        }
+                      >
                       {exams.map((exam, idx) => {
                         const isOpen = exam.effectiveStatus === "OPEN";
                         const isScheduled = exam.effectiveStatus === "SCHEDULED";
@@ -1455,6 +1475,7 @@ export function StudentPortalClient({
                           </article>
                         );
                       })}
+                      </div>
                     </div>
                   )}
                 </section>

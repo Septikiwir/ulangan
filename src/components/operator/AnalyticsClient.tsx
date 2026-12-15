@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, HelpCircle, Info } from "lucide-react";
-import { ErrorBanner, SkeletonList } from "@/components/ui/Primitives";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, HelpCircle, Info, RefreshCw } from "lucide-react";
+import {
+  Button,
+  ErrorBanner,
+  LoadingOverlay,
+  LoadingSpinner,
+  SkeletonList,
+} from "@/components/ui/Primitives";
 import { useAutoRefresh } from "./useAutoRefresh";
 
 const LABEL_SUCCESS_TOOLTIP =
@@ -58,19 +64,24 @@ interface AnalyticsData {
 export function AnalyticsClient() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent && hasLoadedRef.current) setRefreshing(true);
     try {
       const res = await fetch("/api/operator/analytics", { cache: "no-store" });
       if (!res.ok) throw new Error("analytics failed");
       const json = await res.json();
       setData(json);
+      hasLoadedRef.current = true;
       setError(null);
     } catch {
       setError("Gagal memuat statistik akses ujian.");
     } finally {
       setLoading(false);
+      if (!options?.silent) setRefreshing(false);
     }
   }, []);
 
@@ -84,7 +95,7 @@ export function AnalyticsClient() {
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-extrabold">Statistik Akses Ujian</h1>
-        <ErrorBanner title="Gagal Memuat Statistik" message={error} onRetry={loadData} />
+        <ErrorBanner title="Gagal Memuat Statistik" message={error} onRetry={() => loadData()} />
       </div>
     );
   }
@@ -111,14 +122,32 @@ export function AnalyticsClient() {
   );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#24181C]">
-          Statistik Akses Ujian
-        </h1>
-        <p className="text-sm text-[#5B524B]">
-          Pemantauan jumlah klik membuka link ujian secara aman.
-        </p>
+    <div className="relative space-y-6" aria-busy={refreshing}>
+      {refreshing ? <LoadingOverlay label="Memuat statistik…" /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#24181C]">
+            Statistik Akses Ujian
+          </h1>
+          <p className="text-sm text-[#5B524B]">
+            Pemantauan jumlah klik membuka link ujian secara aman.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => loadData()}
+          disabled={refreshing}
+          aria-busy={refreshing}
+        >
+          {refreshing ? (
+            <LoadingSpinner className="h-4 w-4" />
+          ) : (
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          )}
+          {refreshing ? "Memuat…" : "Muat Ulang"}
+        </Button>
       </div>
 
       {/* Summary Cards with Plain Language & Explanations */}
