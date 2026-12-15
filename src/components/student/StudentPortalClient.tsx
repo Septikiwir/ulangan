@@ -1311,9 +1311,10 @@ export function StudentPortalClient({
                         const isEnded =
                           exam.effectiveStatus === "CLOSED" &&
                           exam.reasonCode === "ENDED";
-                        const isFrozen =
-                          isScheduled ||
-                          (exam.effectiveStatus === "CLOSED" && !isEnded);
+                        const isFrozen = isScheduled;
+                        const isEarth =
+                          exam.effectiveStatus === "CLOSED" &&
+                          exam.reasonCode === "FORCE_CLOSED";
                         const canEnter = exam.accessible && isConnectionHealthy;
                         const targetHref = `/exam/${encodeURIComponent(
                           exam.publicId
@@ -1329,10 +1330,12 @@ export function StudentPortalClient({
                                 ? "bg-[#FAF9F6] ring-2 ring-[#C2E14A]"
                                 : "bg-[#FAF9F6]",
                               isFrozen && "exam-card-frozen",
+                              isEarth && "exam-card-earth",
                               isEnded && "exam-card-burned"
                             )}
                           >
                             {isFrozen && <ExamCardEffect variant="frozen" />}
+                            {isEarth && <ExamCardEffect variant="earth" />}
                             {isEnded && <ExamCardEffect variant="burned" />}
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-start gap-3 min-w-0">
