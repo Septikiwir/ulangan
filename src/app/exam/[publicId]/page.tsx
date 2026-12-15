@@ -32,8 +32,8 @@ export default async function PublicExamDetailPage({
             Detail Ujian Tidak Ditemukan
           </h1>
           <p className="mt-2 text-sm text-[#5B524B]">
-            Jadwal ujian belum dipublikasikan, telah diarsipkan, atau tidak
-            berlaku untuk kelas yang dipilih.
+            Jadwal ujian tidak ditemukan atau tidak berlaku untuk kelas yang
+            dipilih.
           </p>
           <Link
             href="/"
@@ -52,6 +52,20 @@ export default async function PublicExamDetailPage({
   const accessUrl = `/exam/${encodeURIComponent(exam.publicId)}/access${
     classId ? `?classId=${classId}` : ""
   }`;
+  const isEnded =
+    exam.effectiveStatus === "CLOSED" && exam.reasonCode === "ENDED";
+  const isClosedManual = exam.effectiveStatus === "CLOSED" && !isEnded;
+  const statusNote = isEnded
+    ? "Ujian telah selesai. Jika kamu belum sempat mengerjakan, hubungi gurumu untuk meminta kesempatan susulan."
+    : isClosedManual
+      ? "Ujian sedang ditutup oleh guru. Hubungi gurumu jika kamu merasa seharusnya sudah bisa mengerjakan."
+      : null;
+  const disabledLabel =
+    exam.effectiveStatus === "SCHEDULED"
+      ? "Belum Mulai"
+      : isEnded
+        ? "Sudah Selesai"
+        : "Ditutup";
 
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 py-6 sm:max-w-lg sm:py-10">
@@ -68,7 +82,7 @@ export default async function PublicExamDetailPage({
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#CEB6EC] text-[#24181C]">
             <SubjectIcon icon={exam.subjectIcon} />
           </div>
-          <StatusBadge status={exam.effectiveStatus} darkSurface />
+          <StatusBadge status={exam.effectiveStatus} reasonCode={exam.reasonCode} darkSurface />
         </div>
 
         <p className="mt-4 text-xs font-semibold text-[#C7B9BD]">
@@ -99,13 +113,13 @@ export default async function PublicExamDetailPage({
           </div>
         </dl>
 
-        {exam.description && (
+        {(statusNote || exam.description) && (
           <div className="mt-4 rounded-[20px] bg-[#4A3238] p-4">
             <h2 className="text-xs font-bold text-[#C7B9BD]">
               Instruksi Tambahan
             </h2>
             <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#FAF9F6]">
-              {exam.description}
+              {statusNote ?? exam.description}
             </p>
           </div>
         )}
@@ -140,7 +154,7 @@ export default async function PublicExamDetailPage({
               disabled
               className="inline-flex min-h-[50px] w-full cursor-not-allowed items-center justify-center rounded-full bg-[#5B454B] px-5 text-sm font-bold text-[#D9CED1]"
             >
-              Akses Belum Dibuka / Sudah Ditutup
+              {disabledLabel}
             </button>
           )}
           <p className="mt-3 text-center text-xs text-[#C7B9BD] tabular-nums">

@@ -395,6 +395,7 @@ export function ExamsManagerClient() {
           <option value="SELESAI">Selesai</option>
           <option value="BELUM_MULAI">Belum Mulai</option>
           <option value="DIBUKA">Dibuka</option>
+          <option value="DITUTUP">Ditutup</option>
         </Select>
         <Select
           aria-label="Filter kelas"

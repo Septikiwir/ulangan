@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function OperatorCalendarPage() {
   const db = await getRuntimeDb();
   const [{ items }, classRows, subjectRows] = await Promise.all([
-    listOperatorExams(db, { page: 1, pageSize: 200 }),
+    listOperatorExams(db, { page: 1, pageSize: 1000, maxPageSize: 1000 }),
     db
       .select({
         id: classes.id,
