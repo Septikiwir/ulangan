@@ -1,13 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, HelpCircle, Info, XCircle } from "lucide-react";
+import { CheckCircle2, HelpCircle, Info } from "lucide-react";
 import { SkeletonList } from "@/components/ui/Primitives";
 
 const LABEL_SUCCESS_TOOLTIP =
   "Jumlah klik yang berhasil diarahkan ke link ujian.";
-const LABEL_DENIED_TOOLTIP =
-  "Jumlah percobaan membuka link ujian yang tidak diizinkan, misalnya karena ujian belum dibuka atau sudah ditutup.";
 const DEFAULT_DISCLAIMER =
   "Data ini menunjukkan jumlah klik untuk membuka link ujian, bukan jumlah siswa yang mengikuti atau menyelesaikan ujian.";
 
@@ -46,7 +44,6 @@ interface AnalyticsData {
     examName: string;
     subjectName: string;
     grantedClicks: number;
-    deniedClicks: number;
     lastAccessedAt: string | null;
   }>;
   byClass: Array<{
@@ -77,14 +74,13 @@ export function AnalyticsClient() {
   }
 
   const totalGranted = data.byExam.reduce((acc, r) => acc + r.grantedClicks, 0);
-  const totalDenied = data.byExam.reduce((acc, r) => acc + r.deniedClicks, 0);
   const maxClassClicks = Math.max(
     1,
     ...data.byClass.map((c) => c.grantedClicks)
   );
   const maxExamClicks = Math.max(
     1,
-    ...data.byExam.map((e) => e.grantedClicks + e.deniedClicks)
+    ...data.byExam.map((e) => e.grantedClicks)
   );
 
   return (
@@ -99,7 +95,7 @@ export function AnalyticsClient() {
       </div>
 
       {/* Summary Cards with Plain Language & Explanations */}
-      <section aria-label="Ringkasan Akses Ujian" className="grid gap-3.5 sm:grid-cols-2">
+      <section aria-label="Ringkasan Akses Ujian">
         <div className="rounded-[24px] bg-[#FAF9F6] p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-[#24181C]">
@@ -120,25 +116,6 @@ export function AnalyticsClient() {
           </p>
         </div>
 
-        <div className="rounded-[24px] bg-[#FAF9F6] p-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold text-[#24181C]">
-              <MetricTooltipBadge
-                label="Akses Ditolak"
-                tooltip={LABEL_DENIED_TOOLTIP}
-              />
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1E4343] text-[#FAF9F6]">
-              <XCircle className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-2 tabular-nums text-3xl font-extrabold text-[#1E4343]">
-            {totalDenied}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#5B524B]">
-            {LABEL_DENIED_TOOLTIP}
-          </p>
-        </div>
       </section>
 
       {/* Reference Image 3 Dot-Matrix Summary Card */}
@@ -202,21 +179,13 @@ export function AnalyticsClient() {
                 tooltip={LABEL_SUCCESS_TOOLTIP}
               />
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#1E4343]" />
-              <MetricTooltipBadge
-                label="Akses Ditolak"
-                tooltip={LABEL_DENIED_TOOLTIP}
-              />
-            </span>
           </div>
         </div>
 
         <div className="mt-4 space-y-3">
           {data.byExam.slice(0, 8).map((row) => {
-            const total = row.grantedClicks + row.deniedClicks;
+            const total = row.grantedClicks;
             const grantedPct = Math.round((row.grantedClicks / maxExamClicks) * 100);
-            const deniedPct = Math.round((row.deniedClicks / maxExamClicks) * 100);
             return (
               <div key={row.examId} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -232,12 +201,6 @@ export function AnalyticsClient() {
                     <div
                       style={{ width: `${Math.max(4, grantedPct)}%` }}
                       className="h-full rounded-full bg-[#C2E14A]"
-                    />
-                  )}
-                  {row.deniedClicks > 0 && (
-                    <div
-                      style={{ width: `${Math.max(4, deniedPct)}%` }}
-                      className="h-full rounded-full bg-[#1E4343]"
                     />
                   )}
                 </div>
@@ -278,9 +241,6 @@ export function AnalyticsClient() {
                 <span className="font-extrabold text-[#1E4343]">
                   Akses Berhasil: {row.grantedClicks}
                 </span>
-                <span className="font-bold text-[#991B1B]">
-                  Akses Ditolak: {row.deniedClicks}
-                </span>
               </div>
             </div>
           ))}
@@ -298,12 +258,6 @@ export function AnalyticsClient() {
                     tooltip={LABEL_SUCCESS_TOOLTIP}
                   />
                 </th>
-                <th className="p-3">
-                  <MetricTooltipBadge
-                    label="Akses Ditolak"
-                    tooltip={LABEL_DENIED_TOOLTIP}
-                  />
-                </th>
                 <th className="p-3">Akses Terakhir</th>
               </tr>
             </thead>
@@ -314,9 +268,6 @@ export function AnalyticsClient() {
                   <td className="p-3 text-xs text-[#5B524B]">{row.subjectName}</td>
                   <td className="p-3 tabular-nums font-extrabold text-[#1E4343]">
                     {row.grantedClicks}
-                  </td>
-                  <td className="p-3 tabular-nums font-bold text-[#991B1B]">
-                    {row.deniedClicks}
                   </td>
                   <td className="p-3 text-xs tabular-nums text-[#5B524B]">
                     {row.lastAccessedAt
