@@ -91,9 +91,18 @@ export async function requireOperatorAuth(request: Request, db: AppDatabase) {
 }
 
 function getClientIp(request: Request): string {
+  // Prefer x-real-ip: the bundled nginx sets it from $remote_addr, overwriting
+  // any client-supplied value. Otherwise use the LAST x-forwarded-for entry,
+  // which is the one appended by the nearest proxy; earlier entries can be
+  // spoofed by the client to evade IP-based rate limiting.
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const xff = request.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return request.headers.get("x-real-ip") || "unknown";
+  if (xff) {
+    const parts = xff.split(",").map((part) => part.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  return "unknown";
 }
 
 function escapeHtml(str: string): string {
@@ -293,9 +302,15 @@ export async function handleOperatorLogin(request: Request, db: AppDatabase) {
 
   const identifier = parsed.data.identifier.toLowerCase();
   const ip = getClientIp(request);
-  const rateKey = `${ip}:${identifier}`;
+  // Two layers: per IP+identifier and per identifier alone, so rotating
+  // source IPs (or spoofed proxy headers) cannot reset the lockout.
+  const rateKeys = [`login:${ip}:${identifier}`, `login:${identifier}`];
 
-  const limited = await isLoginRateLimited(db, rateKey);
+  const limitedResults = await Promise.all(
+    rateKeys.map((key) => isLoginRateLimited(db, key))
+  );
+  const limited =
+    limitedResults.find((result) => result.limited) ?? limitedResults[0];
   if (limited.limited) {
     return NextResponse.json(
       {
@@ -322,14 +337,16 @@ export async function handleOperatorLogin(request: Request, db: AppDatabase) {
   );
 
   if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
-    await recordFailedLoginAttempt(db, rateKey);
+    await Promise.all(
+      rateKeys.map((key) => recordFailedLoginAttempt(db, key))
+    );
     return jsonNoStore(
       { error: "Username/email atau password salah." },
       401
     );
   }
 
-  await clearLoginRateLimit(db, rateKey);
+  await Promise.all(rateKeys.map((key) => clearLoginRateLimit(db, key)));
   const { rawToken } = await createSessionForUser(db, user.id, {
     ipAddress: ip,
     userAgent: request.headers.get("user-agent"),
@@ -402,6 +419,25 @@ export async function handlePasswordResetRequest(
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email) {
     return jsonNoStore({ error: "Email wajib diisi." }, 400);
+  }
+
+  // Rate limit reset requests per IP+email and per email alone (same
+  // lockout table/window as login). Counted before the user lookup and
+  // answered with the same generic message, so it leaks nothing about
+  // whether the email is registered.
+  const resetIp = getClientIp(request);
+  const resetKeys = [`reset:${resetIp}:${email}`, `reset:${email}`];
+  const resetLimited = (
+    await Promise.all(resetKeys.map((key) => isLoginRateLimited(db, key)))
+  ).some((result) => result.limited);
+  await Promise.all(
+    resetKeys.map((key) => recordFailedLoginAttempt(db, key))
+  );
+  if (resetLimited) {
+    return jsonNoStore({
+      ok: true,
+      message: "Jika email terdaftar, instruksi reset password telah dikirim.",
+    });
   }
 
   const [user] = await db
