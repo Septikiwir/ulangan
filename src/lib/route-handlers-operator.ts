@@ -397,7 +397,7 @@ const examCreateSchema = z.object({
   endAt: z.string().datetime(),
   timezone: z.string().default("Asia/Jakarta"),
   publicationStatus: z
-    .enum(["DRAFT", "PUBLISHED"])
+    .enum(["PUBLISHED"])
     .optional(),
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]).optional(),
   overrideExpiresAt: z.string().datetime().optional().nullable(),

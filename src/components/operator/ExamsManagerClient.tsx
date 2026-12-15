@@ -22,7 +22,6 @@ import {
   ErrorBanner,
   Input,
   Modal,
-  PublicationBadge,
   Select,
   SkeletonList,
   StatusBadge,
@@ -51,7 +50,7 @@ interface ExamRow {
   startAt: string;
   endAt: string;
   timezone: string;
-  publicationStatus: "DRAFT" | "PUBLISHED";
+  publicationStatus: string;
   accessMode: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
   overrideExpiresAt: string | null;
   effectiveStatus: string;
@@ -305,19 +304,6 @@ export function ExamsManagerClient() {
     }
   }
 
-  async function handlePublish(examId: number) {
-    const res = await fetch(`/api/operator/exams/${examId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ publicationStatus: "PUBLISHED" }),
-    });
-    if (!res.ok) {
-      showToast("Gagal menerbitkan jadwal.", "error");
-      return;
-    }
-    showToast("Jadwal ujian diterbitkan.", "success");
-    await loadExams();
-  }
 
   function openReschedule(exam: ExamRow) {
     setRescheduleExam(exam);
@@ -433,7 +419,6 @@ export function ExamsManagerClient() {
           <option value="SELESAI">Selesai</option>
           <option value="BELUM_MULAI">Belum Mulai</option>
           <option value="DIBUKA">Dibuka</option>
-          <option value="DRAF">Draf</option>
         </Select>
         <Select
           aria-label="Filter kelas"
@@ -481,7 +466,6 @@ export function ExamsManagerClient() {
                   <th className="p-3">Mapel</th>
                   <th className="p-3">Kelas</th>
                   <th className="p-3">Tanggal & Jam (WIB)</th>
-                  <th className="p-3">Publikasi</th>
                   <th className="p-3">Status & Mode</th>
                   <th className="p-3">Klik</th>
                   <th className="p-3">Aksi Cepat & Kelola</th>
@@ -518,9 +502,6 @@ export function ExamsManagerClient() {
                       <p className="text-[#5B524B]">
                         {formatWibTimeWindow(ex.startAt, ex.endAt, ex.timezone)}
                       </p>
-                    </td>
-                    <td className="p-3 align-top">
-                      <PublicationBadge status={ex.publicationStatus} />
                     </td>
                     <td className="p-3 align-top">
                       <div className="flex flex-col items-start gap-1">
@@ -614,16 +595,6 @@ export function ExamsManagerClient() {
                         >
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
-                        {ex.publicationStatus === "DRAFT" && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="lime"
-                            onClick={() => handlePublish(ex.id)}
-                          >
-                            Publikasikan
-                          </Button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -712,16 +683,6 @@ export function ExamsManagerClient() {
                       }
                     >
                       Jadwal Otomatis
-                    </Button>
-                  )}
-                  {ex.publicationStatus === "DRAFT" && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="lime"
-                      onClick={() => handlePublish(ex.id)}
-                    >
-                      Publikasikan
                     </Button>
                   )}
                   <Button

@@ -22,17 +22,6 @@ function makeExam(overrides: Partial<EvaluableExam> = {}): EvaluableExam {
 }
 
 describe("evaluateExamAccess (server-authoritative priority rules)", () => {
-  it("denies DRAFT exam even when current time is inside schedule and FORCE_OPEN is set", () => {
-    const res = evaluateExamAccess(
-      makeExam({ publicationStatus: "DRAFT", accessMode: "FORCE_OPEN" }),
-      new Date("2026-12-09T02:00:00.000Z")
-    );
-    expect(res).toEqual({
-      effectiveStatus: "DRAFT",
-      accessible: false,
-      reasonCode: "NOT_PUBLISHED",
-    });
-  });
 
 
 

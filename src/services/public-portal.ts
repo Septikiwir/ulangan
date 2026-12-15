@@ -275,8 +275,7 @@ async function loadClassScheduleRaw(
     .innerJoin(subjects, eq(exams.subjectId, subjects.id))
     .where(
       and(
-        eq(examClasses.classId, classId),
-        eq(exams.publicationStatus, "PUBLISHED")
+        eq(examClasses.classId, classId)
       )
     );
 
@@ -407,7 +406,7 @@ export async function getPublicExamDetail(
     .limit(1);
 
   const row = rows[0];
-  if (!row || row.publicationStatus === "DRAFT") {
+  if (!row) {
     return { exam: null, serverTime: nowUtc.toISOString() };
   }
 

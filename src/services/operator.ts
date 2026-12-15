@@ -49,7 +49,7 @@ export async function createExamRecord(
     startAt: Date;
     endAt: Date;
     timezone?: string;
-    publicationStatus?: "DRAFT" | "PUBLISHED";
+    publicationStatus?: "PUBLISHED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
     classIds: number[];
@@ -91,7 +91,7 @@ export async function createExamRecord(
         startAt: input.startAt,
         endAt: input.endAt,
         timezone: "Asia/Jakarta",
-        publicationStatus: input.publicationStatus ?? "DRAFT",
+        publicationStatus: "PUBLISHED",
         accessMode: input.accessMode ?? "AUTO",
         overrideExpiresAt,
         createdBy: operatorId,
@@ -144,7 +144,7 @@ export async function updateExamRecord(
     startAt?: Date;
     endAt?: Date;
     timezone?: string;
-    publicationStatus?: "DRAFT" | "PUBLISHED";
+    publicationStatus?: "PUBLISHED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
     classIds?: number[];
@@ -429,8 +429,6 @@ export async function listOperatorExams(
         return effectiveStatus === "SCHEDULED";
       case "DIBUKA":
         return effectiveStatus === "OPEN";
-      case "DRAF":
-        return effectiveStatus === "DRAFT";
       default:
         return true;
     }

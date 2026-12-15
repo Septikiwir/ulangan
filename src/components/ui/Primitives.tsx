@@ -139,11 +139,6 @@ export function StatusBadge({
       style: "bg-[#FFEDD5] text-[#9A3412]",
       Icon: Flame,
     },
-    DRAFT: {
-      label: "Draf",
-      style: "bg-[#EAE6DD] text-[#5B524B]",
-      Icon: FileEdit,
-    },
   };
 
   const entry =
@@ -161,30 +156,6 @@ export function StatusBadge({
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{entry.label}</span>
-    </span>
-  );
-}
-
-export function PublicationBadge({ status }: { status: string }) {
-  const labels: Record<string, { text: string; cls: string }> = {
-    PUBLISHED: {
-      text: "Terbit",
-      cls: "bg-[#E4DCF5] text-[#382429]",
-    },
-    DRAFT: {
-      text: "Draf",
-      cls: "bg-[#EAE6DD] text-[#5B524B]",
-    },
-  };
-  const item = labels[status] ?? labels.DRAFT;
-  return (
-    <span
-      className={clsx(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold",
-        item.cls
-      )}
-    >
-      {item.text}
     </span>
   );
 }
