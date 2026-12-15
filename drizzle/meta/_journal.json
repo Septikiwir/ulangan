@@ -15,6 +15,13 @@
       "when": 1797259598972,
       "tag": "0001_drop-legacy-announcements-mfa-fields",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797321295568,
+      "tag": "0002_drop-legacy-announcements-mfa-fields",
+      "breakpoints": true
     }
   ]
 }
