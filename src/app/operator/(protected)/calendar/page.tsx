@@ -48,6 +48,7 @@ export default async function OperatorCalendarPage() {
     timezone: ex.timezone,
     wibDateKey: getJakartaDateKey(new Date(ex.startAt), ex.timezone || "Asia/Jakarta"),
     effectiveStatus: ex.effectiveStatus,
+    reasonCode: ex.reasonCode,
     accessMode: ex.accessMode,
     publicationStatus: ex.publicationStatus,
     description: ex.description,
