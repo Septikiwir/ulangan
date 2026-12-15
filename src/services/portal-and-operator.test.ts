@@ -35,6 +35,7 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
   let class7bId: number;
 
   beforeEach(async () => {
+    process.env.SEED_ADMIN_PASSWORD = "TestOperator#2026";
     db = await createTestDb();
     await ensureSeedData(db);
     const [op] = await db.select().from(users).limit(1);
