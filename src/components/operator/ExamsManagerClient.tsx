@@ -36,6 +36,7 @@ import {
   fromJakartaInputToUtcIso,
   toJakartaInputValue,
 } from "@/lib/client-format";
+import { compareGradeLevels } from "@/lib/scheduling";
 
 interface ExamRow {
   id: number;
@@ -112,7 +113,6 @@ export function ExamsManagerClient() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formName, setFormName] = useState("");
   const [formSubjectId, setFormSubjectId] = useState<number>(0);
-  const [formSemesterId, setFormSemesterId] = useState<number>(0);
   const [formClassIds, setFormClassIds] = useState<number[]>([]);
   const [formDescription, setFormDescription] = useState("");
   const [formUrl, setFormUrl] = useState("");
@@ -184,9 +184,6 @@ export function ExamsManagerClient() {
     setEditingId(null);
     setFormName("");
     setFormSubjectId(refs.subjects[0]?.id ?? 0);
-    const activeSem =
-      refs.semesters.find((s) => s.isActive) ?? refs.semesters[0];
-    setFormSemesterId(activeSem?.id ?? 0);
     setFormClassIds([]);
     setFormDescription("");
     setFormUrl("https://docs.google.com/forms/d/e/");
@@ -201,7 +198,6 @@ export function ExamsManagerClient() {
     setEditingId(exam.id);
     setFormName(exam.name);
     setFormSubjectId(exam.subjectId);
-    setFormSemesterId(exam.semesterId);
     setFormClassIds(exam.classes.map((c) => c.id));
     setFormDescription(exam.description || "");
     setFormUrl(exam.targetUrl);
@@ -246,7 +242,6 @@ export function ExamsManagerClient() {
       const payload: Record<string, unknown> = {
         name: formName,
         subjectId: formSubjectId,
-        semesterId: formSemesterId,
         classIds: formClassIds,
         description: formDescription || null,
         targetUrl: formUrl,
@@ -258,6 +253,10 @@ export function ExamsManagerClient() {
         payload.accessMode = "AUTO";
         // Status publikasi diatur otomatis: ujian baru langsung terbit terjadwal.
         payload.publicationStatus = "PUBLISHED";
+        // Semester diatur otomatis mengikuti semester aktif.
+        payload.semesterId =
+          refs.semesters.find((sem) => sem.isActive)?.id ??
+          refs.semesters[0]?.id;
       }
 
       const res = await fetch(
@@ -958,51 +957,78 @@ export function ExamsManagerClient() {
               </Select>
             </div>
 
-            <div>
-              <label htmlFor="ex-sem" className="mb-1 block text-xs font-bold">
-                Semester
-              </label>
-              <Select
-                id="ex-sem"
-                value={formSemesterId}
-                onChange={(e) => setFormSemesterId(Number(e.target.value))}
-              >
-                {refs.semesters.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} {s.isActive ? "(Aktif)" : ""}
-                  </option>
-                ))}
-              </Select>
-            </div>
 
             <div className="sm:col-span-2">
               <span className="mb-1.5 block text-xs font-bold">
-                Kelas Peserta (Multi-select)
+                Kelas Peserta
               </span>
-              <div className="grid grid-cols-3 gap-2 rounded-[16px] bg-[#EFECE6] p-3 sm:grid-cols-4">
-                {refs.classes.map((cls) => {
-                  const checked = formClassIds.includes(cls.id);
-                  return (
-                    <label
-                      key={cls.id}
-                      className="flex items-center gap-2 text-xs font-bold text-[#24181C] cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setFormClassIds((prev) =>
-                            checked
-                              ? prev.filter((id) => id !== cls.id)
-                              : [...prev, cls.id]
-                          )
-                        }
-                        className="h-4 w-4 accent-[#382429]"
-                      />
-                      <span>{cls.name}</span>
-                    </label>
-                  );
-                })}
+              <div className="space-y-3 rounded-[16px] bg-[#EFECE6] p-3">
+                {Array.from(
+                  new Set(refs.classes.map((cls) => cls.gradeLevel))
+                )
+                  .sort(compareGradeLevels)
+                  .map((grade) => {
+                    const gradeClasses = refs.classes
+                      .filter((cls) => cls.gradeLevel === grade)
+                      .sort((a, b) => a.name.localeCompare(b.name, "id"));
+                    const allChecked = gradeClasses.every((cls) =>
+                      formClassIds.includes(cls.id)
+                    );
+                    return (
+                      <div key={grade}>
+                        <label className="mb-1.5 flex items-center gap-2 text-xs font-extrabold text-[#24181C] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={allChecked}
+                            onChange={() =>
+                              setFormClassIds((prev) =>
+                                allChecked
+                                  ? prev.filter(
+                                      (id) =>
+                                        !gradeClasses.some(
+                                          (cls) => cls.id === id
+                                        )
+                                    )
+                                  : Array.from(
+                                      new Set([
+                                        ...prev,
+                                        ...gradeClasses.map((cls) => cls.id),
+                                      ])
+                                    )
+                              )
+                            }
+                            className="h-4 w-4 accent-[#382429]"
+                          />
+                          <span>Semua Tingkat {grade}</span>
+                        </label>
+                        <div className="grid grid-cols-3 gap-2 pl-6 sm:grid-cols-4">
+                          {gradeClasses.map((cls) => {
+                            const checked = formClassIds.includes(cls.id);
+                            return (
+                              <label
+                                key={cls.id}
+                                className="flex items-center gap-2 text-xs font-bold text-[#24181C] cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setFormClassIds((prev) =>
+                                      checked
+                                        ? prev.filter((id) => id !== cls.id)
+                                        : [...prev, cls.id]
+                                    )
+                                  }
+                                  className="h-4 w-4 accent-[#382429]"
+                                />
+                                <span>{cls.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
               </div>
             </div>
 
