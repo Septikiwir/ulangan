@@ -54,7 +54,6 @@ interface CachedScheduleData {
     publicationStatus: string;
     accessMode: string;
     overrideExpiresAt: Date | null;
-    isPostponed: boolean;
     archivedAt: Date | null;
     subjectName: string;
     subjectCode: string;
@@ -268,7 +267,6 @@ async function loadClassScheduleRaw(
       publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
-      isPostponed: exams.isPostponed,
       archivedAt: exams.archivedAt,
       subjectName: subjects.name,
       subjectCode: subjects.code,
@@ -280,7 +278,7 @@ async function loadClassScheduleRaw(
     .where(
       and(
         eq(examClasses.classId, classId),
-        inArray(exams.publicationStatus, ["PUBLISHED", "CANCELLED"]),
+        eq(exams.publicationStatus, "PUBLISHED"),
         isNull(exams.archivedAt)
       )
     );
@@ -402,7 +400,6 @@ export async function getPublicExamDetail(
       publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
-      isPostponed: exams.isPostponed,
       archivedAt: exams.archivedAt,
       subjectName: subjects.name,
       subjectCode: subjects.code,

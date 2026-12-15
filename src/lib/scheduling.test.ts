@@ -17,7 +17,6 @@ function makeExam(overrides: Partial<EvaluableExam> = {}): EvaluableExam {
     publicationStatus: "PUBLISHED",
     accessMode: "AUTO",
     overrideExpiresAt: null,
-    isPostponed: false,
     archivedAt: null,
     ...overrides,
   };
@@ -36,17 +35,6 @@ describe("evaluateExamAccess (server-authoritative priority rules)", () => {
     });
   });
 
-  it("denies CANCELLED exam regardless of schedule or manual override", () => {
-    const res = evaluateExamAccess(
-      makeExam({ publicationStatus: "CANCELLED", accessMode: "FORCE_OPEN" }),
-      new Date("2026-12-09T02:00:00.000Z")
-    );
-    expect(res).toEqual({
-      effectiveStatus: "CANCELLED",
-      accessible: false,
-      reasonCode: "CANCELLED",
-    });
-  });
 
   it("denies ARCHIVED exam (via publicationStatus or archivedAt) even inside window", () => {
     const byStatus = evaluateExamAccess(
@@ -75,17 +63,6 @@ describe("evaluateExamAccess (server-authoritative priority rules)", () => {
     });
   });
 
-  it("marks postponed exam as POSTPONED and non-accessible when FORCE_CLOSE and isPostponed is true", () => {
-    const res = evaluateExamAccess(
-      makeExam({ accessMode: "FORCE_CLOSE", isPostponed: true }),
-      new Date("2026-12-09T02:00:00.000Z")
-    );
-    expect(res).toEqual({
-      effectiveStatus: "POSTPONED",
-      accessible: false,
-      reasonCode: "POSTPONED",
-    });
-  });
 
   it("allows access under FORCE_OPEN before startAt when override has not expired", () => {
     const res = evaluateExamAccess(
@@ -161,16 +138,15 @@ describe("evaluateExamAccess (server-authoritative priority rules)", () => {
 });
 
 describe("sortExamsForStudent", () => {
-  it("orders OPEN first, then SCHEDULED/POSTPONED, then CLOSED/CANCELLED", () => {
+  it("orders OPEN first, then SCHEDULED, then CLOSED", () => {
     const items = [
       { id: 1, effectiveStatus: "CLOSED" as const, startAt: new Date("2026-12-09T00:00:00Z") },
       { id: 2, effectiveStatus: "SCHEDULED" as const, startAt: new Date("2026-12-09T05:00:00Z") },
       { id: 3, effectiveStatus: "OPEN" as const, startAt: new Date("2026-12-09T01:00:00Z") },
-      { id: 4, effectiveStatus: "CANCELLED" as const, startAt: new Date("2026-12-09T02:00:00Z") },
       { id: 5, effectiveStatus: "SCHEDULED" as const, startAt: new Date("2026-12-09T03:00:00Z") },
     ];
     const sorted = sortExamsForStudent(items);
-    expect(sorted.map((x) => x.id)).toEqual([3, 5, 2, 1, 4]);
+    expect(sorted.map((x) => x.id)).toEqual([3, 5, 2, 1]);
   });
 });
 

@@ -17,6 +17,7 @@ import { writeAuditLog } from "@/services/audit";
 import {
   bulkUpdateExams,
   createExamRecord,
+  deleteExamRecord,
   deleteClassGuarded,
   getOperatorDashboardMetrics,
   importClassesFromCsvText,
@@ -399,11 +400,10 @@ const examCreateSchema = z.object({
   endAt: z.string().datetime(),
   timezone: z.string().default("Asia/Jakarta"),
   publicationStatus: z
-    .enum(["DRAFT", "PUBLISHED", "CANCELLED", "ARCHIVED"])
+    .enum(["DRAFT", "PUBLISHED", "ARCHIVED"])
     .optional(),
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]).optional(),
   overrideExpiresAt: z.string().datetime().optional().nullable(),
-  isPostponed: z.boolean().optional(),
   classIds: z.array(z.number().int().positive()).min(1),
 });
 
@@ -474,6 +474,24 @@ export async function handleOperatorExamUpdate(
   } catch (err) {
     return jsonNoStore(
       { error: err instanceof Error ? err.message : "Gagal memperbarui ujian." },
+      400
+    );
+  }
+}
+
+export async function handleOperatorExamDelete(
+  request: Request,
+  examId: number,
+  db: AppDatabase
+) {
+  const auth = await requireOperatorAuth(request, db);
+  if (!auth.ok) return auth.response;
+  try {
+    const deleted = await deleteExamRecord(db, auth.session.user.id, examId);
+    return jsonNoStore({ deleted }, 200);
+  } catch (err) {
+    return jsonNoStore(
+      { error: err instanceof Error ? err.message : "Gagal menghapus ujian." },
       400
     );
   }

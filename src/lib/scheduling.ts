@@ -1,20 +1,16 @@
-export type PublicationStatus = "DRAFT" | "PUBLISHED" | "CANCELLED" | "ARCHIVED";
+export type PublicationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 export type AccessMode = "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
 export type EffectiveExamStatus =
   | "DRAFT"
   | "SCHEDULED"
   | "OPEN"
   | "CLOSED"
-  | "POSTPONED"
-  | "CANCELLED"
   | "ARCHIVED";
 
 export type AccessReasonCode =
   | "NOT_PUBLISHED"
-  | "CANCELLED"
   | "ARCHIVED"
   | "FORCE_CLOSED"
-  | "POSTPONED"
   | "FORCE_OPEN"
   | "IN_SCHEDULE"
   | "NOT_STARTED"
@@ -26,7 +22,6 @@ export interface EvaluableExam {
   publicationStatus: PublicationStatus | string;
   accessMode: AccessMode | string;
   overrideExpiresAt: Date | null;
-  isPostponed: boolean;
   archivedAt: Date | null;
 }
 
@@ -39,8 +34,8 @@ export interface AccessEvaluation {
 /**
  * Evaluates effective exam status and access authorization strictly from server UTC time.
  * Priority:
- *  1. DRAFT / CANCELLED / ARCHIVED (or archivedAt set) -> never accessible
- *  2. FORCE_CLOSE -> closed (or postponed)
+ *  1. DRAFT / ARCHIVED (or archivedAt set) -> never accessible
+ *  2. FORCE_CLOSE -> closed
  *  3. FORCE_OPEN (while overrideExpiresAt is null or > now) -> open
  *  4. AUTO -> based on [startAt, endAt)
  */
@@ -51,17 +46,11 @@ export function evaluateExamAccess(
   if (exam.archivedAt !== null || exam.publicationStatus === "ARCHIVED") {
     return { effectiveStatus: "ARCHIVED", accessible: false, reasonCode: "ARCHIVED" };
   }
-  if (exam.publicationStatus === "CANCELLED") {
-    return { effectiveStatus: "CANCELLED", accessible: false, reasonCode: "CANCELLED" };
-  }
   if (exam.publicationStatus !== "PUBLISHED") {
     return { effectiveStatus: "DRAFT", accessible: false, reasonCode: "NOT_PUBLISHED" };
   }
 
   if (exam.accessMode === "FORCE_CLOSE") {
-    if (exam.isPostponed) {
-      return { effectiveStatus: "POSTPONED", accessible: false, reasonCode: "POSTPONED" };
-    }
     return { effectiveStatus: "CLOSED", accessible: false, reasonCode: "FORCE_CLOSED" };
   }
 
@@ -79,9 +68,6 @@ export function evaluateExamAccess(
   const endMs = exam.endAt.getTime();
 
   if (nowMs < startMs) {
-    if (exam.isPostponed) {
-      return { effectiveStatus: "POSTPONED", accessible: false, reasonCode: "POSTPONED" };
-    }
     return { effectiveStatus: "SCHEDULED", accessible: false, reasonCode: "NOT_STARTED" };
   }
   if (nowMs >= startMs && nowMs < endMs) {
@@ -93,11 +79,9 @@ export function evaluateExamAccess(
 const STUDENT_STATUS_RANK: Record<EffectiveExamStatus, number> = {
   OPEN: 0,
   SCHEDULED: 1,
-  POSTPONED: 2,
-  CLOSED: 3,
-  CANCELLED: 4,
-  ARCHIVED: 5,
-  DRAFT: 6,
+  CLOSED: 2,
+  ARCHIVED: 3,
+  DRAFT: 4,
 };
 
 export function sortExamsForStudent<
@@ -209,21 +193,6 @@ export function describeAccessDenial(reasonCode: AccessReasonCode): {
       return {
         title: "Ujian Belum Dipublikasikan",
         message: "Jadwal ujian ini masih berupa draf dan belum tersedia untuk siswa.",
-      };
-    case "CANCELLED":
-      return {
-        title: "Ujian Dibatalkan",
-        message: "Pelaksanaan ujian ini telah dibatalkan oleh operator sekolah.",
-      };
-    case "ARCHIVED":
-      return {
-        title: "Ujian Telah Diarsipkan",
-        message: "Jadwal ujian ini sudah diarsipkan dan tidak dapat diakses lagi.",
-      };
-    case "POSTPONED":
-      return {
-        title: "Ujian Ditunda",
-        message: "Jadwal ujian ini sedang ditunda. Silakan pantau informasi dari sekolah.",
       };
     case "FORCE_CLOSED":
       return {

@@ -95,8 +95,6 @@ function safeWriteLocal(key: string, value: string): void {
 
 function getCircleBadgeColors(status: string, idx: number): string {
   if (status === "OPEN") return "bg-[#C2E14A] text-[#1F1618]";
-  if (status === "CANCELLED") return "bg-[#FEE2E2] text-[#991B1B]";
-  if (status === "POSTPONED") return "bg-[#FFEDD5] text-[#9A3412]";
   const palette = [
     "bg-[#CEB6EC] text-[#24181C]",
     "bg-[#1E4343] text-[#FAF9F6]",
@@ -1266,7 +1264,6 @@ export function StudentPortalClient({
                           exam.reasonCode === "ENDED";
                         const isFrozen =
                           isScheduled ||
-                          exam.effectiveStatus === "POSTPONED" ||
                           (exam.effectiveStatus === "CLOSED" && !isEnded);
                         const canEnter = exam.accessible && isConnectionHealthy;
                         const targetHref = `/exam/${encodeURIComponent(
@@ -1331,11 +1328,18 @@ export function StudentPortalClient({
                               <StatusBadge status={exam.effectiveStatus} reasonCode={exam.reasonCode} />
                             </div>
 
-                            {exam.description && (
-                              <p className="mt-3 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
-                                {exam.description}
-                              </p>
-                            )}
+                            {(() => {
+                              const note = isEnded
+                                ? "Ujian telah selesai. Jika kamu belum sempat mengerjakan, hubungi gurumu untuk meminta kesempatan susulan."
+                                : exam.effectiveStatus === "CLOSED"
+                                  ? "Ujian sedang ditutup oleh guru. Hubungi gurumu jika kamu merasa seharusnya sudah bisa mengerjakan."
+                                  : exam.description;
+                              return note ? (
+                                <p className="mt-3 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
+                                  {note}
+                                </p>
+                              ) : null;
+                            })()}
 
                             {isScheduled && (
                               <p className="mt-2.5 text-xs font-bold text-[#8C4A08] tabular-nums">
@@ -1382,11 +1386,7 @@ export function StudentPortalClient({
                                     ? "Menunggu Koneksi Tersambung..."
                                     : isScheduled
                                       ? "Belum Mulai"
-                                      : exam.effectiveStatus === "POSTPONED"
-                                        ? "Ditunda"
-                                        : exam.effectiveStatus === "CANCELLED"
-                                          ? "Dibatalkan"
-                                          : isEnded
+                                      : isEnded
                                             ? "Sudah Selesai"
                                             : "Ditutup"}
                                 </button>
