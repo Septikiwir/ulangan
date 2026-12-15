@@ -399,11 +399,10 @@ const examCreateSchema = z.object({
   endAt: z.string().datetime(),
   timezone: z.string().default("Asia/Jakarta"),
   publicationStatus: z
-    .enum(["DRAFT", "PUBLISHED", "CANCELLED", "ARCHIVED"])
+    .enum(["DRAFT", "PUBLISHED", "ARCHIVED"])
     .optional(),
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]).optional(),
   overrideExpiresAt: z.string().datetime().optional().nullable(),
-  isPostponed: z.boolean().optional(),
   classIds: z.array(z.number().int().positive()).min(1),
 });
 

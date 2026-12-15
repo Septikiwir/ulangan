@@ -49,10 +49,9 @@ interface ExamRow {
   startAt: string;
   endAt: string;
   timezone: string;
-  publicationStatus: "DRAFT" | "PUBLISHED" | "CANCELLED" | "ARCHIVED";
+  publicationStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   accessMode: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
   overrideExpiresAt: string | null;
-  isPostponed: boolean;
   effectiveStatus: string;
   reasonCode?: string;
   accessible: boolean;
@@ -112,9 +111,8 @@ export function ExamsManagerClient() {
   const [formStartLocal, setFormStartLocal] = useState("");
   const [formEndLocal, setFormEndLocal] = useState("");
   const [formPubStatus, setFormPubStatus] = useState<
-    "DRAFT" | "PUBLISHED" | "CANCELLED"
+    "DRAFT" | "PUBLISHED"
   >("PUBLISHED");
-  const [formPostponed, setFormPostponed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [linkCheckResult, setLinkCheckResult] = useState<{
@@ -209,7 +207,6 @@ export function ExamsManagerClient() {
     setFormPubStatus(
       exam.publicationStatus === "ARCHIVED" ? "DRAFT" : exam.publicationStatus
     );
-    setFormPostponed(exam.isPostponed);
     setLinkCheckResult(null);
     setModalOpen(true);
   }
@@ -257,7 +254,6 @@ export function ExamsManagerClient() {
         endAt: fromJakartaInputToUtcIso(formEndLocal),
         timezone: "Asia/Jakarta",
         publicationStatus: formPubStatus,
-        isPostponed: formPostponed,
       };
       if (!editingId) {
         payload.accessMode = "AUTO";
@@ -989,27 +985,15 @@ export function ExamsManagerClient() {
                 value={formPubStatus}
                 onChange={(e) =>
                   setFormPubStatus(
-                    e.target.value as "DRAFT" | "PUBLISHED" | "CANCELLED"
+                    e.target.value as "DRAFT" | "PUBLISHED"
                   )
                 }
               >
                 <option value="DRAFT">Simpan Draf</option>
                 <option value="PUBLISHED">Publikasikan (Terjadwal Otomatis)</option>
-                <option value="CANCELLED">Dibatalkan</option>
               </Select>
             </div>
 
-            <div className="flex items-end pb-2">
-              <label className="flex items-center gap-2 text-xs font-bold text-[#24181C] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formPostponed}
-                  onChange={(e) => setFormPostponed(e.target.checked)}
-                  className="h-4 w-4 accent-[#382429]"
-                />
-                Tandai sebagai Ditunda (jika ditutup)
-              </label>
-            </div>
 
             <p className="sm:col-span-2 rounded-[16px] bg-[#EFECE6] px-3.5 py-2.5 text-xs leading-relaxed text-[#5B524B]">
               Jadwal yang dipublikasikan otomatis berjalan sesuai tanggal, jam buka, dan jam tutup (WIB). Bila belum waktunya, status otomatis berlabel{" "}

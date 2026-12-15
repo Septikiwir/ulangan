@@ -4,8 +4,6 @@ import React, { useEffect } from "react";
 import {
   CheckCircle2,
   Lock,
-  PauseCircle,
-  XCircle,
   AlertTriangle,
   RefreshCw,
   X,
@@ -142,16 +140,6 @@ export function StatusBadge({
       style: "bg-[#FFEDD5] text-[#9A3412]",
       Icon: Flame,
     },
-    POSTPONED: {
-      label: "Ditunda",
-      style: "bg-[#FFEDD5] text-[#9A3412]",
-      Icon: PauseCircle,
-    },
-    CANCELLED: {
-      label: "Dibatalkan",
-      style: "bg-[#FEE2E2] text-[#991B1B]",
-      Icon: XCircle,
-    },
     ARCHIVED: {
       label: "Diarsipkan",
       style: "bg-[#EAE6DD] text-[#5B524B]",
@@ -192,10 +180,6 @@ export function PublicationBadge({ status }: { status: string }) {
     DRAFT: {
       text: "Draf",
       cls: "bg-[#EAE6DD] text-[#5B524B]",
-    },
-    CANCELLED: {
-      text: "Dibatalkan",
-      cls: "bg-[#FEE2E2] text-[#991B1B]",
     },
     ARCHIVED: {
       text: "Arsip",

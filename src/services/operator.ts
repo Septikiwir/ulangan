@@ -49,10 +49,9 @@ export async function createExamRecord(
     startAt: Date;
     endAt: Date;
     timezone?: string;
-    publicationStatus?: "DRAFT" | "PUBLISHED" | "CANCELLED" | "ARCHIVED";
+    publicationStatus?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
-    isPostponed?: boolean;
     classIds: number[];
   }
 ) {
@@ -95,7 +94,6 @@ export async function createExamRecord(
         publicationStatus: input.publicationStatus ?? "DRAFT",
         accessMode: input.accessMode ?? "AUTO",
         overrideExpiresAt,
-        isPostponed: input.isPostponed ?? false,
         createdBy: operatorId,
         updatedBy: operatorId,
       })
@@ -146,10 +144,9 @@ export async function updateExamRecord(
     startAt?: Date;
     endAt?: Date;
     timezone?: string;
-    publicationStatus?: "DRAFT" | "PUBLISHED" | "CANCELLED" | "ARCHIVED";
+    publicationStatus?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
     accessMode?: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     overrideExpiresAt?: Date | null;
-    isPostponed?: boolean;
     classIds?: number[];
     reason?: string | null;
   }
@@ -215,7 +212,6 @@ export async function updateExamRecord(
           input.overrideExpiresAt !== undefined
             ? input.overrideExpiresAt
             : existing.overrideExpiresAt,
-        isPostponed: input.isPostponed ?? existing.isPostponed,
         archivedAt,
         updatedBy: operatorId,
         updatedAt: new Date(),
@@ -277,7 +273,6 @@ export async function applyExamOverride(
     accessMode: "AUTO" | "FORCE_OPEN" | "FORCE_CLOSE";
     reason?: string | null;
     expiresInMinutes?: number | null;
-    isPostponed?: boolean;
     nowUtc?: Date;
   }
 ) {
@@ -314,12 +309,6 @@ export async function applyExamOverride(
         accessMode: opts.accessMode,
         overrideExpiresAt,
         overrideReason: opts.reason?.trim() || null,
-        isPostponed:
-          opts.isPostponed !== undefined
-            ? opts.isPostponed
-            : opts.accessMode === "FORCE_OPEN"
-              ? false
-              : existing.isPostponed,
         updatedBy: operatorId,
         updatedAt: nowUtc,
       })
@@ -382,7 +371,6 @@ export async function bulkUpdateExams(
           accessMode: "FORCE_OPEN",
           overrideExpiresAt: new Date(nowUtc.getTime() + defaultMins * 60 * 1000),
           overrideReason: opts.reason ?? null,
-          isPostponed: false,
           updatedBy: operatorId,
           updatedAt: nowUtc,
         })
@@ -405,7 +393,6 @@ export async function bulkUpdateExams(
           accessMode: "AUTO",
           overrideExpiresAt: null,
           overrideReason: null,
-          isPostponed: false,
           updatedBy: operatorId,
           updatedAt: nowUtc,
         })
@@ -603,7 +590,6 @@ export async function listOperatorExams(
       publicationStatus: exam.publicationStatus,
       accessMode: exam.accessMode,
       overrideExpiresAt: exam.overrideExpiresAt?.toISOString() ?? null,
-      isPostponed: exam.isPostponed,
       effectiveStatus: evalRes.effectiveStatus,
       reasonCode: evalRes.reasonCode,
       accessible: evalRes.accessible,
@@ -848,7 +834,6 @@ export async function getOperatorDashboardMetrics(
       publicationStatus: exams.publicationStatus,
       accessMode: exams.accessMode,
       overrideExpiresAt: exams.overrideExpiresAt,
-      isPostponed: exams.isPostponed,
       archivedAt: exams.archivedAt,
       subjectName: subjects.name,
     })

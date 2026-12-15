@@ -412,7 +412,6 @@ const overrideSchema = z.object({
   accessMode: z.enum(["AUTO", "FORCE_OPEN", "FORCE_CLOSE"]),
   reason: z.string().max(300).optional().nullable(),
   expiresInMinutes: z.number().int().min(1).max(1440).optional().nullable(),
-  isPostponed: z.boolean().optional(),
 });
 
 export async function handleOperatorExamOverride(

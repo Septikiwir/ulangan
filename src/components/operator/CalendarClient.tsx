@@ -67,18 +67,6 @@ function getStatusPillColors(status: string): {
         dot: "bg-[#F19B43]",
         label: "Terjadwal",
       };
-    case "POSTPONED":
-      return {
-        chip: "bg-[#FFE9CC] text-[#8C4A08]",
-        dot: "bg-[#D97724]",
-        label: "Ditunda",
-      };
-    case "CANCELLED":
-      return {
-        chip: "bg-[#FEE2E2] text-[#7F1D1D]",
-        dot: "bg-[#DC2626]",
-        label: "Dibatalkan",
-      };
     case "DRAFT":
       return {
         chip: "bg-[#EAE6DD] text-[#5B524B]",
@@ -388,8 +376,6 @@ export function CalendarClient({
               <option value="OPEN">Dibuka</option>
               <option value="SCHEDULED">Terjadwal</option>
               <option value="CLOSED">Ditutup</option>
-              <option value="POSTPONED">Ditunda</option>
-              <option value="CANCELLED">Dibatalkan</option>
               <option value="DRAFT">Draf</option>
             </Select>
           </div>
@@ -405,8 +391,6 @@ export function CalendarClient({
             { label: "Dibuka", dot: "bg-[#65A30D]" },
             { label: "Terjadwal", dot: "bg-[#F19B43]" },
             { label: "Ditutup", dot: "bg-[#5B524B]" },
-            { label: "Ditunda", dot: "bg-[#D97724]" },
-            { label: "Dibatalkan", dot: "bg-[#DC2626]" },
             { label: "Draf", dot: "bg-[#A39B8F]" },
           ].map((item) => (
             <span key={item.label} className="inline-flex items-center gap-1.5">
