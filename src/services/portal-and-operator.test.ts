@@ -190,6 +190,62 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     expect(delResult.status).toBe(409);
   });
 
+  it("includes manually closed exams in dashboard quick control, excludes finished", async () => {
+    await db.delete(exams);
+    const now = new Date("2026-12-09T02:00:00Z"); // 09:00 WIB
+    const base = {
+      subjectId,
+      semesterId,
+      classIds: [class7aId],
+      targetUrl: "https://forms.gle/quick-control",
+    };
+    await createExamRecord(db, operatorId, {
+      ...base,
+      name: "Ujian Dibuka",
+      startAt: new Date("2026-12-09T01:00:00Z"),
+      endAt: new Date("2026-12-09T03:00:00Z"),
+      accessMode: "AUTO",
+    });
+    const closed = await createExamRecord(db, operatorId, {
+      ...base,
+      name: "Ujian Ditutup Manual",
+      startAt: new Date("2026-12-09T01:00:00Z"),
+      endAt: new Date("2026-12-09T03:00:00Z"),
+      accessMode: "AUTO",
+    });
+    await applyExamOverride(db, operatorId, {
+      examId: closed.id,
+      accessMode: "FORCE_CLOSE",
+      reason: "Gangguan",
+      nowUtc: now,
+    });
+    await createExamRecord(db, operatorId, {
+      ...base,
+      name: "Ujian Belum Mulai",
+      startAt: new Date("2026-12-09T05:00:00Z"),
+      endAt: new Date("2026-12-09T07:00:00Z"),
+      accessMode: "AUTO",
+    });
+    await createExamRecord(db, operatorId, {
+      ...base,
+      name: "Ujian Selesai",
+      startAt: new Date("2026-12-08T20:00:00Z"),
+      endAt: new Date("2026-12-08T22:00:00Z"),
+      accessMode: "AUTO",
+    });
+
+    const metrics = await getOperatorDashboardMetrics(db, now);
+    expect(metrics.upcomingExams.map((e) => e.name)).toEqual([
+      "Ujian Dibuka",
+      "Ujian Ditutup Manual",
+      "Ujian Belum Mulai",
+    ]);
+    const closedItem = metrics.upcomingExams[1];
+    expect(closedItem.effectiveStatus).toBe("CLOSED");
+    expect(closedItem.reasonCode).toBe("FORCE_CLOSED");
+    expect(closedItem.accessMode).toBe("FORCE_CLOSE");
+  });
+
   it("imports classes from CSV text", async () => {
     const csvRes = await importClassesFromCsvText(
       db,

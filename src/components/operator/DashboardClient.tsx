@@ -251,7 +251,7 @@ export function DashboardClient({
 
       {/* Quick Control Stream (Full Width after Aktivitas Terbaru removal) */}
       <section
-        aria-label="Jadwal Ujian Aktif dan Berikutnya"
+        aria-label="Jadwal Ujian Aktif, Ditutup Manual, dan Berikutnya"
         className="min-w-0 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
@@ -268,7 +268,7 @@ export function DashboardClient({
 
         {data.upcomingExams.length === 0 ? (
           <EmptyState
-            title="Belum ada jadwal aktif atau mendatang"
+            title="Belum ada jadwal aktif, ditutup manual, atau mendatang"
             description="Tambahkan jadwal ujian baru pada menu Jadwal Ujian."
           />
         ) : (
