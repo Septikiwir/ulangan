@@ -41,7 +41,7 @@ npm test
 npm run build
 ```
 
-CI GitHub Actions menjalankan ketiga perintah tersebut pada push ke `main` dan pada setiap pull request, dilengkapi GitGuardian dan Vercel Preview. ESLint saat ini masih rusak dan berada di luar CI, jadi jangan mengandalkan `npm run lint`. Catatan: `.github/workflows/ci.yml` masih menyebut `APP_SECRET` dan perlu diedit manual, karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.
+CI GitHub Actions menjalankan ketiga perintah tersebut pada push ke `main` dan pada setiap pull request, dilengkapi GitGuardian dan Vercel Preview. ESLint sudah terpasang dengan flat config Next.js (`eslint.config.mjs`), jadi `npm run lint` bisa dijalankan lokal; langkah lint di CI menyusul setelah `.github/workflows/ci.yml` diedit manual (tambahkan `npm run lint`, hapus sisa `APP_SECRET`), karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.
 
 ## Dokumentasi
 

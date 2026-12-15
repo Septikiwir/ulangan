@@ -225,4 +225,4 @@ Seluruh handler operator berada di balik `requireOperatorAuth` (CSRF same-origin
 
 ## 10. Continuous Integration
 
-GitHub Actions menjalankan CI pada push ke `main` dan pada setiap pull request: `npm run typecheck`, `npm test`, dan `npm run build`, dilengkapi GitGuardian dan Vercel Preview. ESLint masih rusak dan berada di luar CI. Catatan: `.github/workflows/ci.yml` masih menyebut `APP_SECRET` (yang tidak lagi dipakai aplikasi) dan perlu diedit manual, karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.
+GitHub Actions menjalankan CI pada push ke `main` dan pada setiap pull request: `npm run typecheck`, `npm test`, dan `npm run build`, dilengkapi GitGuardian dan Vercel Preview. ESLint terpasang dengan flat config Next.js (`npm run lint`); langkah lint di CI menyusul setelah `.github/workflows/ci.yml` diedit manual (tambahkan `npm run lint`, hapus sisa `APP_SECRET` yang tidak lagi dipakai aplikasi), karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.

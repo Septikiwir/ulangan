@@ -39,7 +39,7 @@ Produksi Portal Ujian Sekolah SMPN 4 Matan Hilir Selatan berjalan di **Vercel** 
    npm run dev
    ```
 
-Pemeriksaan sebelum push: `npm run typecheck`, `npm test`, `npm run build`. CI GitHub Actions menjalankan ketiganya ditambah GitGuardian dan Vercel Preview. ESLint masih rusak dan berada di luar CI. Catatan: `.github/workflows/ci.yml` masih menyebut `APP_SECRET` (tidak lagi dipakai aplikasi) dan perlu diedit manual, karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.
+Pemeriksaan sebelum push: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. CI GitHub Actions menjalankan typecheck/test/build ditambah GitGuardian dan Vercel Preview; langkah lint di CI menyusul setelah `.github/workflows/ci.yml` diedit manual (tambahkan `npm run lint`, hapus sisa `APP_SECRET` yang tidak lagi dipakai aplikasi), karena file workflow tidak bisa di-push lewat koneksi GitHub yang dipakai.
 
 ---
 

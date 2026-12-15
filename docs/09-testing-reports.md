@@ -3,7 +3,7 @@
 
 > Seluruh hasil pengujian pada dokumen ini diambil langsung dari eksekusi aktual pada suite Vitest, Playwright Chromium headless, dan benchmark beban HTTP terhadap build produksi terkompilasi (`next build --webpack` / `next start`) pada saat laporan ini dibuat.
 >
-> **Catatan keberlakuan:** Set fitur aplikasi sudah berubah sejak eksekusi tersebut (status ujian kini hanya Belum Mulai/Dibuka/Ditutup/Selesai, produksi kini di Vercel + Supabase Postgres, dan beberapa skenario lama sudah tidak berlaku). Angka dan hasil di bawah adalah catatan historis eksekusi itu, bukan jaminan jumlah test atau perilaku saat ini. Untuk keadaan terkini, jalankan ulang `npm run typecheck`, `npm test`, dan `npm run build` (CI juga menjalankan GitGuardian dan Vercel Preview; ESLint masih rusak dan berada di luar CI).
+> **Catatan keberlakuan:** Set fitur aplikasi sudah berubah sejak eksekusi tersebut (status ujian kini hanya Belum Mulai/Dibuka/Ditutup/Selesai, produksi kini di Vercel + Supabase Postgres, dan beberapa skenario lama sudah tidak berlaku). Angka dan hasil di bawah adalah catatan historis eksekusi itu, bukan jaminan jumlah test atau perilaku saat ini. Untuk keadaan terkini, jalankan ulang `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` (CI juga menjalankan GitGuardian dan Vercel Preview; langkah lint di CI menyusul edit manual `ci.yml`).
 
 ---
 
