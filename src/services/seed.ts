@@ -9,7 +9,6 @@ import {
   subjects,
   exams,
   examClasses,
-  allowedDomains,
   systemSettings,
 } from "@/db/schema";
 import { hashPassword } from "@/lib/auth";
@@ -31,20 +30,6 @@ export async function ensureSeedData(db: AppDatabase): Promise<void> {
       .where(eq(systemSettings.id, existingSettings[0].id));
   }
 
-  // 2. Allowed Domains
-  const defaultDomains = [
-    { domain: "docs.google.com", label: "Google Forms / Docs" },
-    { domain: "forms.gle", label: "Google Forms Shortlink" },
-    { domain: "forms.office.com", label: "Microsoft Forms" },
-    { domain: "quizizz.com", label: "Quizizz" },
-    { domain: "example.org", label: "Mock Exam Platform (Testing)" },
-  ];
-  for (const item of defaultDomains) {
-    await db
-      .insert(allowedDomains)
-      .values(item)
-      .onConflictDoNothing({ target: allowedDomains.domain });
-  }
 
   // 3. Initial Operator Account (synthetic non-prod default only if not set)
   const existingUsers = await db.select({ id: users.id }).from(users).limit(1);

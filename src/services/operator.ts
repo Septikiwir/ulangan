@@ -5,7 +5,6 @@ import type { AppDatabase } from "@/db";
 import {
   academicYears,
   accessLogs,
-  allowedDomains,
   classes,
   examClasses,
   exams,
@@ -20,14 +19,6 @@ import { writeAuditLog } from "./audit";
 
 export function generateExamPublicId(): string {
   return crypto.randomBytes(9).toString("base64url");
-}
-
-async function getActiveAllowlist(db: AppDatabase): Promise<string[]> {
-  const rows = await db
-    .select({ domain: allowedDomains.domain })
-    .from(allowedDomains)
-    .where(eq(allowedDomains.isActive, true));
-  return rows.map((r) => r.domain);
 }
 
 export async function getDefaultOverrideExpiryMinutes(
@@ -62,8 +53,7 @@ export async function createExamRecord(
     throw new Error("Pilih minimal satu kelas peserta.");
   }
 
-  const allowlist = await getActiveAllowlist(db);
-  const urlCheck = validateTargetUrl(input.targetUrl, allowlist);
+  const urlCheck = validateTargetUrl(input.targetUrl);
   if (!urlCheck.valid) {
     throw new Error(urlCheck.error);
   }
@@ -169,8 +159,7 @@ export async function updateExamRecord(
 
   let normalizedUrl = existing.targetUrl;
   if (input.targetUrl !== undefined) {
-    const allowlist = await getActiveAllowlist(db);
-    const urlCheck = validateTargetUrl(input.targetUrl, allowlist);
+    const urlCheck = validateTargetUrl(input.targetUrl);
     if (!urlCheck.valid) {
       throw new Error(urlCheck.error);
     }
