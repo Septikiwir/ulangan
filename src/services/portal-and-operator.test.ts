@@ -290,9 +290,9 @@ describe("Public Portal & Operator Services (Real PostgreSQL)", () => {
     expect(await names("THIS_WEEK")).toEqual([
       "Besok",
       "Hari Ini",
+      "Kemarin",
       "Minggu Ini Saja",
       "Multi Hari",
-      "Kemarin",
     ]);
     expect(await names("DATE", "2026-12-12")).toEqual(["Minggu Ini Saja"]);
     expect(await names("DATE", "2026-12-10")).toEqual(["Besok", "Multi Hari"]);
